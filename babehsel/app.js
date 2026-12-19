@@ -1,0 +1,605 @@
+/* Babehsel - Buku Kas Rupiah & Pound
+   Data: db (server) kalau tersedia, kalau tidak jatuh ke localStorage. */
+(function () {
+  'use strict';
+
+  /* ---------- util ---------- */
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  };
+  var num = function (x) { var n = Number(x); return isFinite(n) ? n : 0; };
+  var pad = function (n) { return String(n).padStart(2, '0'); };
+  var today = function () { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  var nf0 = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
+  var nf2 = new Intl.NumberFormat('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  var fIDR = function (n) { return (n < 0 ? '-' : '') + 'Rp ' + nf0.format(Math.abs(Math.round(n))); };
+  var fEGP = function (n) { return (n < 0 ? '-' : '') + nf2.format(Math.abs(n)) + ' EGP'; };
+  var fmt = function (cur, n) { return cur === 'IDR' ? fIDR(n) : fEGP(n); };
+  var fDate = function (d) {
+    if (!d) return '';
+    var p = d.split('-');
+    return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0].slice(2) : d;
+  };
+  var EPS = 0.005;
+
+  /* ---------- state ---------- */
+  var COLS = ['sales', 'convs', 'outs', 'cash'];
+  var S = { sales: [], convs: [], outs: [], cash: [], kurs: 0 };
+  var db = null;
+  var mode = 'loading'; // loading | db | local
+  var TAB = 'ringkasan';
+  var F = { period: 'month', q: '', status: 'all', prod: 'all' };
+  var DEFAULT_PRODUCTS = ['Pulsa', 'Tajrid WiFi', 'Idofi WiFi', 'Fauripay'];
+
+  var LS = 'babehsel-v1';
+  function loadLocal() {
+    try {
+      var j = JSON.parse(localStorage.getItem(LS) || 'null');
+      if (j) COLS.forEach(function (c) { S[c] = j[c] || []; }), S.kurs = num(j.kurs);
+    } catch (e) { /* ignore */ }
+  }
+  function saveLocal() {
+    try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) { /* ignore */ }
+  }
+  function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg; t.hidden = false;
+    clearTimeout(toast.t);
+    toast.t = setTimeout(function () { t.hidden = true; }, 2200);
+  }
+  function failMsg(e) {
+    if (e && e.code === 'invalid_argument') return 'Gagal: kamu belum punya izin menyimpan data.';
+    return 'Gagal menyimpan, coba lagi.';
+  }
+
+  async function put(col, obj) {
+    var id = obj.id;
+    var data = Object.assign({}, obj); delete data.id;
+    try {
+      if (db) {
+        var ref = id ? db.collection(col).doc(id) : db.collection(col).doc();
+        await ref.set(data);
+      } else {
+        id = id || newId();
+        var arr = S[col], i = arr.findIndex(function (x) { return x.id === id; });
+        var rec = Object.assign({ id: id }, data);
+        if (i >= 0) arr[i] = rec; else arr.push(rec);
+        saveLocal(); render();
+      }
+      return true;
+    } catch (e) { toast(failMsg(e)); return false; }
+  }
+  async function del(col, id) {
+    try {
+      if (db) await db.collection(col).doc(id).delete();
+      else { S[col] = S[col].filter(function (x) { return x.id !== id; }); saveLocal(); render(); }
+      toast('Dihapus');
+    } catch (e) { toast(failMsg(e)); }
+  }
+  async function saveKurs(v) {
+    S.kurs = v;
+    try {
+      if (db) await db.doc('settings/main').set({ kurs: v });
+      else saveLocal();
+      render();
+    } catch (e) { toast(failMsg(e)); }
+  }
+
+  /* ---------- perhitungan ---------- */
+  function paidOf(s) { return (s.payments || []).reduce(function (a, p) { return a + num(p.amount); }, 0); }
+  function remOf(s) { return Math.max(0, num(s.price) - paidOf(s)); }
+  function statusOf(s) {
+    if (remOf(s) <= EPS) return 'lunas';
+    return paidOf(s) > EPS ? 'sebagian' : 'belum';
+  }
+  function kursOf(s) { return s.cur === 'EGP' ? 1 : (num(s.kurs) || num(S.kurs) || 0); }
+  function toEGP(s, amt) {
+    if (s.cur === 'EGP') return amt;
+    var k = kursOf(s);
+    return k ? amt / k : null;
+  }
+  function profitOf(s) { var p = toEGP(s, num(s.price)); return p == null ? null : p - num(s.modal); }
+  function realizedOf(s) {
+    var p = toEGP(s, paidOf(s));
+    return p == null ? 0 : Math.max(0, p - num(s.modal));
+  }
+
+  function totals() {
+    var c = { recvIDR: 0, recvEGP: 0, modalOut: 0, convIDR: 0, convEGP: 0, outIDR: 0, outEGP: 0, cashIDR: 0, cashEGP: 0, piuIDR: 0, piuEGP: 0, noKurs: 0 };
+    S.sales.forEach(function (s) {
+      var pd = paidOf(s), rm = remOf(s);
+      if (s.cur === 'IDR') { c.recvIDR += pd; c.piuIDR += rm; if (!kursOf(s)) c.noKurs++; }
+      else { c.recvEGP += pd; c.piuEGP += rm; }
+      c.modalOut += num(s.modal);
+    });
+    S.convs.forEach(function (x) { c.convIDR += num(x.idr); c.convEGP += num(x.egp); });
+    S.outs.forEach(function (x) { if (x.cur === 'IDR') c.outIDR += num(x.amount); else c.outEGP += num(x.amount); });
+    S.cash.forEach(function (x) {
+      var a = (x.dir === 'in' ? 1 : -1) * num(x.amount);
+      if (x.cur === 'IDR') c.cashIDR += a; else c.cashEGP += a;
+    });
+    c.kasIDR = c.recvIDR - c.convIDR - c.outIDR + c.cashIDR;
+    c.kasEGP = c.recvEGP - c.modalOut + c.convEGP - c.outEGP + c.cashEGP;
+    return c;
+  }
+  function inPeriod(d) {
+    if (F.period === 'all') return true;
+    var t = today();
+    return F.period === 'today' ? d === t : (d || '').slice(0, 7) === t.slice(0, 7);
+  }
+  function profitStats() {
+    var r = { n: 0, est: 0, real: 0, omzetIDR: 0, omzetEGP: 0, prod: {} };
+    S.sales.forEach(function (s) {
+      if (!inPeriod(s.date)) return;
+      r.n++;
+      var p = profitOf(s) || 0;
+      r.est += p; r.real += realizedOf(s);
+      if (s.cur === 'IDR') r.omzetIDR += num(s.price); else r.omzetEGP += num(s.price);
+      var key = (s.product || 'Lainnya');
+      r.prod[key] = (r.prod[key] || 0) + p;
+    });
+    return r;
+  }
+  function allRealized() {
+    return S.sales.reduce(function (a, s) { return a + realizedOf(s); }, 0);
+  }
+
+  /* ---------- dialog ---------- */
+  function openDlg(id) { $(id).hidden = false; }
+  function closeDlgs() { document.querySelectorAll('.overlay').forEach(function (o) { o.hidden = true; }); }
+  document.addEventListener('click', function (e) {
+    if (e.target.closest('[data-close]')) { closeDlgs(); return; }
+    if (e.target.classList && e.target.classList.contains('overlay')) closeDlgs();
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeDlgs(); });
+
+  var confirmFn = null;
+  function ask(title, text, fn) {
+    $('cf-title').textContent = title; $('cf-text').textContent = text;
+    confirmFn = fn; openDlg('dlg-confirm');
+  }
+  $('cf-ok').addEventListener('click', function () {
+    var f = confirmFn; confirmFn = null; closeDlgs(); if (f) f();
+  });
+
+  function showText(title, text) {
+    $('tx-title').textContent = title; $('tx-area').value = text; openDlg('dlg-text');
+  }
+  $('tx-copy').addEventListener('click', async function () {
+    var a = $('tx-area');
+    try { await navigator.clipboard.writeText(a.value); toast('Tersalin'); }
+    catch (e) { a.removeAttribute('readonly'); a.focus(); a.select(); toast('Tekan Salin dari menu browser'); }
+  });
+
+  /* ---------- form penjualan ---------- */
+  var editSale = null;
+  function productList() {
+    var set = DEFAULT_PRODUCTS.slice();
+    S.sales.forEach(function (s) { if (s.product && set.indexOf(s.product) < 0) set.push(s.product); });
+    return set;
+  }
+  function syncSaleForm() {
+    var idr = $('s-cur').value === 'IDR';
+    $('s-kurs-wrap').hidden = !idr;
+    $('s-paid-wrap').hidden = !!editSale;
+    var price = num($('s-price').value), modal = num($('s-modal').value);
+    var k = idr ? (num($('s-kurs').value) || num(S.kurs)) : 1;
+    var pv = $('s-preview');
+    if (!price) { pv.textContent = ''; return; }
+    if (idr && !k) { pv.textContent = 'Isi kurs dulu supaya untung bisa dihitung.'; return; }
+    var egp = idr ? price / k : price;
+    var profit = egp - modal;
+    var parts = ['Harga jual ' + (idr ? fIDR(price) + ' = ' + fEGP(egp) : fEGP(price))];
+    parts.push('Untung ' + fEGP(profit) + (idr ? ' (sekitar ' + fIDR(profit * k) + ')' : ''));
+    if (egp > 0) parts.push('Margin ' + (profit / egp * 100).toFixed(1).replace('.', ',') + '%');
+    pv.textContent = parts.join('  |  ');
+  }
+  ['s-price', 's-modal', 's-kurs', 's-cur'].forEach(function (id) {
+    $(id).addEventListener('input', syncSaleForm);
+    $(id).addEventListener('change', syncSaleForm);
+  });
+  $('s-lunas').addEventListener('click', function () { $('s-paid').value = $('s-price').value; });
+
+  function renderChips() {
+    $('prod-chips').innerHTML = productList().map(function (p) {
+      return '<button type="button" data-prod="' + esc(p) + '">' + esc(p) + '</button>';
+    }).join('');
+  }
+  $('prod-chips').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-prod]'); if (!b) return;
+    $('s-product').value = b.getAttribute('data-prod');
+    $('s-product').dispatchEvent(new Event('input', { bubbles: true }));
+  });
+
+  function openSale(s) {
+    editSale = s || null;
+    $('sale-title').textContent = s ? 'Edit penjualan' : 'Catat penjualan';
+    $('s-date').value = s ? s.date : today();
+    $('s-customer').value = s ? s.customer : '';
+    $('s-product').value = s ? s.product : '';
+    $('s-price').value = s ? s.price : '';
+    $('s-cur').value = s ? s.cur : 'IDR';
+    $('s-modal').value = s ? s.modal : '';
+    $('s-kurs').value = s ? (s.kurs || '') : (S.kurs || '');
+    $('s-paid').value = '';
+    $('s-note').value = s ? (s.note || '') : '';
+    renderChips(); syncSaleForm(); openDlg('dlg-sale');
+    setTimeout(function () { (s ? $('s-price') : $('s-customer')).focus(); }, 50);
+  }
+  $('fab').addEventListener('click', function () { openSale(null); });
+
+  $('f-sale').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var cur = $('s-cur').value, price = num($('s-price').value);
+    if (price <= 0) { toast('Harga jual harus lebih dari 0'); return; }
+    var rec = {
+      date: $('s-date').value || today(),
+      customer: $('s-customer').value.trim(),
+      product: $('s-product').value.trim(),
+      note: $('s-note').value.trim(),
+      cur: cur, price: price, modal: num($('s-modal').value),
+      kurs: cur === 'IDR' ? (num($('s-kurs').value) || num(S.kurs) || 0) : 0
+    };
+    if (editSale) { rec.id = editSale.id; rec.payments = editSale.payments || []; }
+    else {
+      var paid = Math.min(num($('s-paid').value), price);
+      rec.payments = paid > 0 ? [{ date: rec.date, amount: paid }] : [];
+    }
+    if (await put('sales', rec)) { closeDlgs(); toast('Tersimpan'); }
+  });
+
+  /* ---------- form bayar ---------- */
+  var payTarget = null;
+  function openPay(s) {
+    payTarget = s;
+    $('pay-info').textContent = s.customer + ' - ' + (s.product || 'Penjualan') + '. Sisa tagihan ' + fmt(s.cur, remOf(s)) + '.';
+    $('p-date').value = today();
+    $('p-amount').value = remOf(s);
+    openDlg('dlg-pay');
+    setTimeout(function () { $('p-amount').focus(); $('p-amount').select(); }, 50);
+  }
+  $('p-all').addEventListener('click', function () { $('p-amount').value = remOf(payTarget); });
+  $('f-pay').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var amt = num($('p-amount').value);
+    if (amt <= 0) { toast('Jumlah harus lebih dari 0'); return; }
+    var s = Object.assign({}, payTarget);
+    s.payments = (s.payments || []).concat([{ date: $('p-date').value || today(), amount: amt }]);
+    if (await put('sales', s)) { closeDlgs(); toast('Pembayaran dicatat'); }
+  });
+
+  /* ---------- form cairin ---------- */
+  function syncConv() {
+    var idr = num($('c-idr').value), egp = num($('c-egp').value), pv = $('c-preview');
+    if (idr > 0 && egp > 0) {
+      var k = idr / egp, txt = 'Kurs asli: Rp ' + nf0.format(Math.round(k)) + ' per 1 EGP';
+      if (S.kurs) {
+        var d = (k - S.kurs) / S.kurs * 100;
+        txt += '  |  dibanding kurs hari ini: ' + (d >= 0 ? '+' : '') + d.toFixed(1).replace('.', ',') + '%';
+      }
+      pv.textContent = txt;
+    } else pv.textContent = '';
+  }
+  ['c-idr', 'c-egp'].forEach(function (id) { $(id).addEventListener('input', syncConv); });
+  function openConv() {
+    $('c-date').value = today(); $('c-idr').value = ''; $('c-egp').value = ''; $('c-note').value = '';
+    syncConv(); openDlg('dlg-conv');
+  }
+  $('f-conv').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var idr = num($('c-idr').value), egp = num($('c-egp').value);
+    if (idr <= 0 || egp <= 0) { toast('Isi rupiah dan pound dengan benar'); return; }
+    if (await put('convs', { date: $('c-date').value || today(), idr: idr, egp: egp, note: $('c-note').value.trim() })) {
+      closeDlgs(); toast('Pencairan dicatat');
+    }
+  });
+
+  /* ---------- form ambil untung ---------- */
+  function syncOut() {
+    var a = num($('w-amount').value), cur = $('w-cur').value, k = num(S.kurs), pv = $('w-preview');
+    if (a > 0 && k) pv.textContent = cur === 'IDR' ? 'Sekitar ' + fEGP(a / k) + ' (kurs hari ini)' : 'Sekitar ' + fIDR(a * k) + ' (kurs hari ini)';
+    else pv.textContent = '';
+  }
+  ['w-amount', 'w-cur'].forEach(function (id) { $(id).addEventListener('input', syncOut); $(id).addEventListener('change', syncOut); });
+  function openOut() {
+    $('w-date').value = today(); $('w-cur').value = 'IDR'; $('w-amount').value = ''; $('w-note').value = '';
+    syncOut(); openDlg('dlg-out');
+  }
+  $('f-out').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var a = num($('w-amount').value);
+    if (a <= 0) { toast('Jumlah harus lebih dari 0'); return; }
+    if (await put('outs', { date: $('w-date').value || today(), cur: $('w-cur').value, amount: a, note: $('w-note').value.trim() })) {
+      closeDlgs(); toast('Pengambilan untung dicatat');
+    }
+  });
+
+  /* ---------- form kas lain ---------- */
+  function openCash() {
+    $('k-date').value = today(); $('k-dir').value = 'in'; $('k-cur').value = 'EGP'; $('k-amount').value = ''; $('k-note').value = '';
+    openDlg('dlg-cash');
+  }
+  $('f-cash').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var a = num($('k-amount').value);
+    if (a <= 0) { toast('Jumlah harus lebih dari 0'); return; }
+    if (await put('cash', { date: $('k-date').value || today(), dir: $('k-dir').value, cur: $('k-cur').value, amount: a, note: $('k-note').value.trim() })) {
+      closeDlgs(); toast('Tersimpan');
+    }
+  });
+
+  /* ---------- kurs header ---------- */
+  var kursEl = $('kurs-input');
+  kursEl.addEventListener('change', function () { saveKurs(num(kursEl.value)); });
+
+  /* ---------- tab skeleton ---------- */
+  var SKEL = {
+    ringkasan: '<div class="tools"><select id="per"><option value="today">Hari ini</option><option value="month">Bulan ini</option><option value="all">Semua waktu</option></select></div><div id="r-body"></div>',
+    jual: '<div class="tools"><input id="j-q" type="search" placeholder="Cari pelanggan / produk"><select id="j-st"><option value="all">Semua status</option><option value="belum">Belum bayar</option><option value="sebagian">Sebagian</option><option value="lunas">Lunas</option></select><select id="j-pr"><option value="all">Semua produk</option></select></div><div id="j-body"></div>',
+    tagihan: '<div id="t-body"></div>',
+    kas: '<div id="k-body"></div>'
+  };
+  function switchTab(t) {
+    TAB = t;
+    document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === t); });
+    $('view').innerHTML = SKEL[t];
+    if (t === 'ringkasan') { $('per').value = F.period; $('per').addEventListener('change', function () { F.period = this.value; render(); }); }
+    if (t === 'jual') {
+      $('j-q').value = F.q; $('j-st').value = F.status;
+      $('j-q').addEventListener('input', function () { F.q = this.value; render(); });
+      $('j-st').addEventListener('change', function () { F.status = this.value; render(); });
+      $('j-pr').addEventListener('change', function () { F.prod = this.value; render(); });
+    }
+    render();
+    window.scrollTo(0, 0);
+  }
+  $('tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-tab]'); if (b) switchTab(b.dataset.tab);
+  });
+
+  /* ---------- render ---------- */
+  function stat(label, value, sub, cls) {
+    return '<div class="card stat"><div class="l">' + esc(label) + '</div><div class="n ' + (cls || '') + '">' + value + '</div>' +
+      (sub ? '<div class="s">' + sub + '</div>' : '') + '</div>';
+  }
+  function eqIDR(egp) { return S.kurs ? ' <span class="muted">(sekitar ' + fIDR(egp * S.kurs) + ')</span>' : ''; }
+
+  function renderRingkasan() {
+    var c = totals(), st = profitStats(), k = num(S.kurs);
+    var outEq = c.outEGP + (k ? c.outIDR / k : 0);
+    var sisaUntung = allRealized() - outEq;
+    var avgKurs = c.convEGP > 0 ? c.convIDR / c.convEGP : 0;
+    var h = '';
+    if (!k) h += '<div class="banner" style="margin:0 0 10px">Isi <b>Kurs hari ini</b> di pojok atas supaya untung penjualan rupiah bisa dihitung.</div>';
+    else if (c.noKurs) h += '<div class="banner" style="margin:0 0 10px">Ada ' + c.noKurs + ' penjualan rupiah tanpa kurs, untungnya belum terhitung.</div>';
+    h += '<div class="grid">' +
+      stat('Kas Rupiah', fIDR(c.kasIDR), c.kasIDR > 0 ? 'Belum dicairin atau jadi jatah untung' : '', c.kasIDR < 0 ? 'neg' : '') +
+      stat('Kas Pound', fEGP(c.kasEGP), 'Sudah dikurangi modal tiap penjualan', c.kasEGP < 0 ? 'neg' : '') +
+      stat('Belum dibayar pelanggan', (c.piuIDR > EPS ? fIDR(c.piuIDR) : '') + (c.piuIDR > EPS && c.piuEGP > EPS ? '<br>' : '') + (c.piuEGP > EPS ? fEGP(c.piuEGP) : '') + (c.piuIDR <= EPS && c.piuEGP <= EPS ? 'Nol' : ''), 'Lihat tab Tagihan', (c.piuIDR > EPS || c.piuEGP > EPS) ? 'warn' : 'pos') +
+      stat('Rata-rata kurs cairin', avgKurs ? 'Rp ' + nf0.format(Math.round(avgKurs)) : '-', avgKurs ? 'per 1 EGP, dari ' + S.convs.length + ' pencairan' : 'Belum ada pencairan') +
+      '</div>';
+    h += '<div class="section"><h2>Untung ' + (F.period === 'today' ? 'hari ini' : F.period === 'month' ? 'bulan ini' : 'semua waktu') + '</h2><div class="grid">' +
+      stat('Untung (perkiraan)', fEGP(st.est), (k ? 'Sekitar ' + fIDR(st.est * k) : '') + ' dari ' + st.n + ' transaksi', st.est < 0 ? 'neg' : 'pos') +
+      stat('Untung yang sudah masuk', fEGP(st.real), 'Dari uang pelanggan yang sudah dibayar', '') +
+      stat('Omzet', (st.omzetIDR ? fIDR(st.omzetIDR) : '') + (st.omzetIDR && st.omzetEGP ? '<br>' : '') + (st.omzetEGP ? fEGP(st.omzetEGP) : '') + (!st.omzetIDR && !st.omzetEGP ? '-' : ''), '') +
+      '</div></div>';
+    h += '<div class="section"><h2>Jatah untuk diambil</h2><div class="card">' +
+      '<div class="stat"><div class="l">Untung masuk dikurangi yang sudah diambil</div><div class="n ' + (sisaUntung < -EPS ? 'neg' : 'pos') + '">' + fEGP(sisaUntung) + eqIDR(sisaUntung) + '</div>' +
+      '<div class="s">Total sudah diambil: ' + (c.outIDR ? fIDR(c.outIDR) : '') + (c.outIDR && c.outEGP ? ' + ' : '') + (c.outEGP ? fEGP(c.outEGP) : '') + (!c.outIDR && !c.outEGP ? 'belum ada' : '') + '</div></div>' +
+      (c.kasIDR > 0 && k ? '<p class="muted" style="margin-top:8px">Kas rupiah ' + fIDR(c.kasIDR) + ' bisa jadi jatah untung, sisanya dicairin buat ganti modal pound.</p>' : '') +
+      '</div></div>';
+    var keys = Object.keys(st.prod).sort(function (a, b) { return st.prod[b] - st.prod[a]; });
+    h += '<div class="section"><h2>Untung per produk</h2><div class="card bars">';
+    if (!keys.length) h += '<div class="muted">Belum ada penjualan di periode ini.</div>';
+    else {
+      var mx = Math.max.apply(null, keys.map(function (x) { return Math.abs(st.prod[x]); })) || 1;
+      keys.forEach(function (x) {
+        h += '<div class="b"><span>' + esc(x) + '</span><span class="t"><i style="width:' + Math.max(3, Math.abs(st.prod[x]) / mx * 100) + '%"></i></span><b class="' + (st.prod[x] < 0 ? 'neg' : '') + '">' + fEGP(st.prod[x]) + '</b></div>';
+      });
+    }
+    h += '</div></div>';
+    $('r-body').innerHTML = h;
+  }
+
+  function saleRow(s) {
+    var st = statusOf(s), p = profitOf(s);
+    var chip = st === 'lunas' ? '<span class="chip lunas">Lunas</span>'
+      : st === 'sebagian' ? '<span class="chip sebagian">Sebagian, sisa ' + esc(fmt(s.cur, remOf(s))) + '</span>'
+      : '<span class="chip belum">Belum bayar</span>';
+    var pr = p == null ? '<span class="muted">untung: isi kurs</span>'
+      : '<span class="' + (p < 0 ? 'neg' : 'pos') + '" style="font-size:13px;font-weight:600">Untung ' + esc(fEGP(p)) + '</span>';
+    return '<div class="row"><div class="head"><div><div class="who">' + esc(s.customer) + '</div>' +
+      '<div class="meta">' + esc(fDate(s.date)) + ' | ' + esc(s.product || '-') + (s.note ? ' | ' + esc(s.note) : '') + '</div></div>' +
+      '<div class="amt">' + esc(fmt(s.cur, num(s.price))) + '<small>modal ' + esc(fEGP(num(s.modal))) + '</small></div></div>' +
+      '<div class="foot">' + chip + pr + '<span style="flex:1"></span>' +
+      (st !== 'lunas' ? '<button class="mini pri" data-act="pay" data-id="' + esc(s.id) + '">Terima bayar</button>' : '') +
+      '<button class="mini" data-act="edit" data-id="' + esc(s.id) + '">Edit</button>' +
+      '<button class="mini del" data-act="del-sale" data-id="' + esc(s.id) + '">Hapus</button></div></div>';
+  }
+
+  function renderJual() {
+    var sel = $('j-pr'), prods = productList().join('|');
+    if (sel.dataset.k !== prods) {
+      var cur = sel.value;
+      sel.innerHTML = '<option value="all">Semua produk</option>' + productList().map(function (p) { return '<option>' + esc(p) + '</option>'; }).join('');
+      sel.value = cur || F.prod; if (sel.value !== (cur || F.prod)) sel.value = 'all';
+      sel.dataset.k = prods;
+    }
+    var q = F.q.trim().toLowerCase();
+    var list = S.sales.filter(function (s) {
+      if (F.status !== 'all' && statusOf(s) !== F.status) return false;
+      if (F.prod !== 'all' && s.product !== F.prod) return false;
+      if (q && (s.customer + ' ' + s.product + ' ' + (s.note || '')).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    }).sort(function (a, b) { return (b.date || '').localeCompare(a.date || '') || (b.id > a.id ? 1 : -1); });
+    $('j-body').innerHTML = list.length ? list.map(saleRow).join('')
+      : '<div class="empty">' + (S.sales.length ? 'Tidak ada yang cocok.' : 'Belum ada penjualan. Tekan tombol <b>+ Jual</b> buat mulai nyatet.') + '</div>';
+  }
+
+  function renderTagihan() {
+    var groups = {};
+    S.sales.forEach(function (s) {
+      if (statusOf(s) === 'lunas') return;
+      var key = (s.customer || '').trim() || '(tanpa nama)';
+      (groups[key] = groups[key] || []).push(s);
+    });
+    var names = Object.keys(groups);
+    if (!names.length) { $('t-body').innerHTML = '<div class="empty">Mantap, semua pelanggan sudah lunas.</div>'; return; }
+    var rows = names.map(function (n) {
+      var it = groups[n], t = { IDR: 0, EGP: 0 };
+      it.forEach(function (s) { t[s.cur] += remOf(s); });
+      return { n: n, it: it.sort(function (a, b) { return (a.date || '').localeCompare(b.date || ''); }), t: t };
+    }).sort(function (a, b) { return (b.t.IDR / (num(S.kurs) || 1) + b.t.EGP) - (a.t.IDR / (num(S.kurs) || 1) + a.t.EGP); });
+    var h = '';
+    rows.forEach(function (g) {
+      var tot = (g.t.IDR > EPS ? fIDR(g.t.IDR) : '') + (g.t.IDR > EPS && g.t.EGP > EPS ? ' + ' : '') + (g.t.EGP > EPS ? fEGP(g.t.EGP) : '');
+      h += '<div class="row cust"><div class="head"><div><div class="who">' + esc(g.n) + '</div><div class="meta">' + g.it.length + ' tagihan</div></div>' +
+        '<div class="amt warn">' + esc(tot) + '</div></div><div class="items">';
+      g.it.forEach(function (s) {
+        h += '<div class="it"><span>' + esc(fDate(s.date)) + ' | ' + esc(s.product || '-') + '</span><span><b>' + esc(fmt(s.cur, remOf(s))) + '</b> <button class="mini pri" data-act="pay" data-id="' + esc(s.id) + '">Terima bayar</button></span></div>';
+      });
+      h += '</div><div class="foot"><button class="mini" data-act="remind" data-name="' + esc(g.n) + '">Salin pesan tagih</button></div></div>';
+    });
+    $('t-body').innerHTML = h;
+  }
+
+  function simpleRow(title, meta, amt, delAct, id) {
+    return '<div class="row"><div class="head"><div><div class="who">' + title + '</div><div class="meta">' + meta + '</div></div><div class="amt">' + amt + '</div></div>' +
+      '<div class="foot"><span style="flex:1"></span><button class="mini del" data-act="' + delAct + '" data-id="' + esc(id) + '">Hapus</button></div></div>';
+  }
+  function byDate(a, b) { return (b.date || '').localeCompare(a.date || '') || (b.id > a.id ? 1 : -1); }
+
+  function renderKas() {
+    var c = totals(), h = '';
+    h += '<div class="grid">' + stat('Kas Rupiah', fIDR(c.kasIDR), '', c.kasIDR < 0 ? 'neg' : '') + stat('Kas Pound', fEGP(c.kasEGP), '', c.kasEGP < 0 ? 'neg' : '') + '</div>';
+    h += '<div class="section"><h2>Rincian kas</h2><div class="card muted" style="line-height:1.9">' +
+      '<b>Rupiah</b><br>+ Diterima dari pelanggan: ' + fIDR(c.recvIDR) + '<br>- Dicairin ke pound: ' + fIDR(c.convIDR) + '<br>- Untung diambil: ' + fIDR(c.outIDR) + '<br>' + (c.cashIDR >= 0 ? '+' : '-') + ' Kas lain: ' + fIDR(Math.abs(c.cashIDR)) +
+      '<br><br><b>Pound</b><br>+ Diterima dari pelanggan: ' + fEGP(c.recvEGP) + '<br>- Modal dari semua penjualan: ' + fEGP(c.modalOut) + '<br>+ Hasil cairin: ' + fEGP(c.convEGP) + '<br>- Untung diambil: ' + fEGP(c.outEGP) + '<br>' + (c.cashEGP >= 0 ? '+' : '-') + ' Kas lain: ' + fEGP(Math.abs(c.cashEGP)) +
+      '</div></div>';
+
+    h += '<div class="section"><h2>Pencairan Rupiah ke Pound <button class="mini pri" data-act="add-conv">+ Cairin</button></h2>';
+    var cv = S.convs.slice().sort(byDate);
+    h += cv.length ? cv.map(function (x) {
+      return simpleRow(esc(fIDR(num(x.idr))) + ' &rarr; ' + esc(fEGP(num(x.egp))), esc(fDate(x.date)) + (x.note ? ' | ' + esc(x.note) : ''),
+        'Rp ' + nf0.format(Math.round(num(x.idr) / (num(x.egp) || 1))) + '<small>per 1 EGP</small>', 'del-conv', x.id);
+    }).join('') : '<div class="empty">Belum ada pencairan.</div>';
+    h += '</div>';
+
+    h += '<div class="section"><h2>Untung yang diambil <button class="mini pri" data-act="add-out">+ Ambil untung</button></h2>';
+    var ot = S.outs.slice().sort(byDate);
+    h += ot.length ? ot.map(function (x) {
+      return simpleRow(esc(fmt(x.cur, num(x.amount))), esc(fDate(x.date)) + (x.note ? ' | ' + esc(x.note) : ''), '', 'del-out', x.id);
+    }).join('') : '<div class="empty">Belum ada pengambilan.</div>';
+    h += '</div>';
+
+    h += '<div class="section"><h2>Kas lain <button class="mini pri" data-act="add-cash">+ Kas lain</button></h2>';
+    var ch = S.cash.slice().sort(byDate);
+    h += ch.length ? ch.map(function (x) {
+      return simpleRow(esc(x.note || '-'), esc(fDate(x.date)), '<span class="' + (x.dir === 'in' ? 'pos' : 'neg') + '">' + (x.dir === 'in' ? '+' : '-') + esc(fmt(x.cur, num(x.amount))) + '</span>', 'del-cash', x.id);
+    }).join('') : '<div class="empty">Isi saldo awal kas lu di sini supaya angka kas pas.</div>';
+    h += '</div>';
+
+    h += '<div class="section"><h2>Data</h2><div class="card"><button class="mini" data-act="export">Unduh data penjualan (CSV)</button></div></div>';
+    $('k-body').innerHTML = h;
+  }
+
+  var lastCust = '', lastProd = '';
+  function refreshLists() {
+    var cs = Array.from(new Set(S.sales.map(function (s) { return s.customer; }).filter(Boolean))).sort();
+    var ck = cs.join('|');
+    if (ck !== lastCust) { lastCust = ck; $('dl-customers').innerHTML = cs.map(function (n) { return '<option value="' + esc(n) + '">'; }).join(''); }
+    var ps = productList(), pk = ps.join('|');
+    if (pk !== lastProd) { lastProd = pk; $('dl-products').innerHTML = ps.map(function (n) { return '<option value="' + esc(n) + '">'; }).join(''); }
+  }
+
+  function render() {
+    refreshLists();
+    if (document.activeElement !== kursEl) kursEl.value = S.kurs || '';
+    if (TAB === 'ringkasan') renderRingkasan();
+    else if (TAB === 'jual') renderJual();
+    else if (TAB === 'tagihan') renderTagihan();
+    else if (TAB === 'kas') renderKas();
+  }
+
+  /* ---------- aksi ---------- */
+  function findSale(id) { return S.sales.find(function (s) { return s.id === id; }); }
+  function csvCell(v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; }
+  function buildCsv() {
+    var head = ['Tanggal', 'Pelanggan', 'Produk', 'Catatan', 'Mata uang', 'Harga jual', 'Modal EGP', 'Kurs', 'Dibayar', 'Sisa', 'Status', 'Untung EGP'];
+    var rows = S.sales.slice().sort(byDate).map(function (s) {
+      var p = profitOf(s);
+      return [s.date, s.customer, s.product, s.note, s.cur, s.price, s.modal, s.cur === 'IDR' ? kursOf(s) : '', paidOf(s), remOf(s), statusOf(s), p == null ? '' : p.toFixed(2)];
+    });
+    return [head].concat(rows).map(function (r) { return r.map(csvCell).join(','); }).join('\n');
+  }
+  async function exportCsv() {
+    var csv = buildCsv();
+    try {
+      var dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
+      if (dl) { await dl.save({ filename: 'babehsel-penjualan.csv', data: csv }); toast('Siap diunduh'); return; }
+    } catch (e) { if (e && e.code === 'declined') return; }
+    showText('Data penjualan (CSV)', csv);
+  }
+  function remindText(name) {
+    var items = S.sales.filter(function (s) { return statusOf(s) !== 'lunas' && ((s.customer || '').trim() || '(tanpa nama)') === name; })
+      .sort(function (a, b) { return (a.date || '').localeCompare(b.date || ''); });
+    var t = { IDR: 0, EGP: 0 };
+    var lines = items.map(function (s) { t[s.cur] += remOf(s); return '- ' + fDate(s.date) + ' ' + (s.product || 'Pembelian') + ': ' + fmt(s.cur, remOf(s)); });
+    var total = (t.IDR > EPS ? fIDR(t.IDR) : '') + (t.IDR > EPS && t.EGP > EPS ? ' + ' : '') + (t.EGP > EPS ? fEGP(t.EGP) : '');
+    return 'Halo kak ' + name + ', mengingatkan tagihan dari Babehsel ya:\n' + lines.join('\n') + '\nTotal: ' + total + '\nMohon konfirmasi pembayarannya ya kak. Terima kasih!';
+  }
+
+  $('view').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]'); if (!b) return;
+    var act = b.dataset.act, id = b.dataset.id;
+    if (act === 'pay') { var s = findSale(id); if (s) openPay(s); }
+    else if (act === 'edit') { var s2 = findSale(id); if (s2) openSale(s2); }
+    else if (act === 'del-sale') ask('Hapus penjualan?', 'Penjualan dan semua pembayarannya ikut terhapus.', function () { del('sales', id); });
+    else if (act === 'del-conv') ask('Hapus pencairan?', 'Kas rupiah dan pound akan ikut berubah.', function () { del('convs', id); });
+    else if (act === 'del-out') ask('Hapus catatan ambil untung?', 'Saldo kas akan ikut berubah.', function () { del('outs', id); });
+    else if (act === 'del-cash') ask('Hapus kas lain?', 'Saldo kas akan ikut berubah.', function () { del('cash', id); });
+    else if (act === 'add-conv') openConv();
+    else if (act === 'add-out') openOut();
+    else if (act === 'add-cash') openCash();
+    else if (act === 'export') exportCsv();
+    else if (act === 'remind') showText('Pesan tagih: ' + b.dataset.name, remindText(b.dataset.name));
+  });
+
+  /* ---------- koneksi data ---------- */
+  function banner(msg) { var b = $('banner'); b.hidden = !msg; b.textContent = msg || ''; }
+
+  async function init() {
+    switchTab('ringkasan');
+    try { db = window.claude && window.claude.use ? await window.claude.use('db') : null; } catch (e) { db = null; }
+    if (!db) {
+      mode = 'local'; loadLocal(); render();
+      banner('Mode lokal: data cuma tersimpan di browser ini. Buka lewat akun Claude lu supaya tersimpan permanen.');
+      return;
+    }
+    mode = 'db';
+    var got = {}, total = COLS.length + 1;
+    var timer = setTimeout(function () { banner('Data belum bisa dijangkau. Cek koneksi internet, angka bisa jadi belum terbaru.'); }, 10000);
+    function mark(k, snap) {
+      if (!snap.metadata.fromCache) { got[k] = 1; if (Object.keys(got).length >= total) { clearTimeout(timer); banner(''); } }
+    }
+    function onErr(e) { clearTimeout(timer); banner(e && e.code === 'revoked' ? 'Akses ke data terputus. Muat ulang halaman.' : 'Data tidak bisa dibaca.'); }
+    COLS.forEach(function (col) {
+      db.collection(col).onSnapshot(function (snap) {
+        S[col] = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+        mark(col, snap); render();
+      }, onErr);
+    });
+    db.doc('settings/main').onSnapshot(function (snap) {
+      var d = snap.exists ? snap.data() : null;
+      S.kurs = d ? num(d.kurs) : 0;
+      mark('settings', snap); render();
+    }, onErr);
+  }
+
+  init();
+})();

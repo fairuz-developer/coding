@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Babehsel - Buku Kas</title>
+<meta name="claude:search" content="Aplikasi buku kas dua mata uang (Rupiah dan Pound Mesir) untuk usaha jual pulsa, wifi, dan e-wallet. Catat penjualan, pembayaran, tagihan pelanggan, pencairan rupiah ke pound beserta kurs aslinya, pengambilan untung, dan lihat laporan untung otomatis. Tampilan mobile dengan tab Ringkasan, Penjualan, Tagihan, dan Kas.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <div class="logo">B</div>
+    <div>
+      <h1>Babehsel</h1>
+      <p class="sub">Buku Kas Rupiah &amp; Pound</p>
+    </div>
+  </div>
+  <label class="kurs-box" for="kurs-input">
+    <span>Kurs hari ini</span>
+    <span class="kurs-row">Rp <input id="kurs-input" type="number" inputmode="decimal" step="any" min="0" placeholder="0"> = 1 EGP</span>
+  </label>
+</header>
+
+<div id="banner" class="banner" hidden></div>
+
+<main id="view"></main>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="ringkasan" class="on"><i>&#9632;</i><span>Ringkasan</span></button>
+  <button data-tab="jual"><i>&#9776;</i><span>Penjualan</span></button>
+  <button data-tab="tagihan"><i>&#9888;</i><span>Tagihan</span></button>
+  <button data-tab="kas"><i>&#8644;</i><span>Kas</span></button>
+</nav>
+
+<button id="fab" class="fab" aria-label="Catat penjualan baru">+ Jual</button>
+
+<!-- ========== Dialog: penjualan ========== -->
+<div class="overlay" id="dlg-sale" hidden>
+  <form class="sheet" id="f-sale" autocomplete="off">
+    <h2 id="sale-title">Catat penjualan</h2>
+    <div class="grid2">
+      <label>Tanggal<input id="s-date" type="date" required></label>
+      <label>Pelanggan<input id="s-customer" list="dl-customers" placeholder="Nama pelanggan" required></label>
+    </div>
+    <label>Produk
+      <input id="s-product" list="dl-products" placeholder="Pulsa / WiFi / Fauripay..." required>
+    </label>
+    <div class="chips" id="prod-chips"></div>
+    <div class="grid2">
+      <label>Harga jual ke pelanggan
+        <input id="s-price" type="number" inputmode="decimal" step="any" min="0" required>
+      </label>
+      <label>Dalam mata uang
+        <select id="s-cur"><option value="IDR">Rupiah (Rp)</option><option value="EGP">Pound (EGP)</option></select>
+      </label>
+    </div>
+    <div class="grid2">
+      <label>Modal (dalam EGP)
+        <input id="s-modal" type="number" inputmode="decimal" step="any" min="0" required>
+      </label>
+      <label id="s-kurs-wrap">Kurs (Rp per 1 EGP)
+        <input id="s-kurs" type="number" inputmode="decimal" step="any" min="0">
+      </label>
+    </div>
+    <label id="s-paid-wrap">Sudah dibayar sekarang
+      <div class="inline"><input id="s-paid" type="number" inputmode="decimal" step="any" min="0" placeholder="0"><button type="button" class="ghost" id="s-lunas">Lunas</button></div>
+    </label>
+    <label>Catatan (opsional)<input id="s-note" placeholder="Nomor HP, paket, dsb."></label>
+    <div class="preview" id="s-preview"></div>
+    <div class="actions">
+      <button type="button" class="ghost" data-close>Batal</button>
+      <button type="submit" class="primary">Simpan</button>
+    </div>
+  </form>
+</div>
+
+<!-- ========== Dialog: bayar ========== -->
+<div class="overlay" id="dlg-pay" hidden>
+  <form class="sheet" id="f-pay" autocomplete="off">
+    <h2>Terima pembayaran</h2>
+    <p class="muted" id="pay-info"></p>
+    <div class="grid2">
+      <label>Tanggal<input id="p-date" type="date" required></label>
+      <label>Jumlah diterima<input id="p-amount" type="number" inputmode="decimal" step="any" min="0" required></label>
+    </div>
+    <div class="actions">
+      <button type="button" class="ghost" id="p-all">Isi sisa tagihan</button>
+      <button type="button" class="ghost" data-close>Batal</button>
+      <button type="submit" class="primary">Simpan</button>
+    </div>
+  </form>
+</div>
+
+<!-- ========== Dialog: cairin ========== -->
+<div class="overlay" id="dlg-conv" hidden>
+  <form class="sheet" id="f-conv" autocomplete="off">
+    <h2>Cairin Rupiah ke Pound</h2>
+    <div class="grid2">
+      <label>Tanggal<input id="c-date" type="date" required></label>
+      <label>Catatan<input id="c-note" placeholder="Lewat siapa / via apa"></label>
+    </div>
+    <div class="grid2">
+      <label>Rupiah yang dicairin (Rp)<input id="c-idr" type="number" inputmode="decimal" step="any" min="0" required></label>
+      <label>Pound yang diterima (EGP)<input id="c-egp" type="number" inputmode="decimal" step="any" min="0" required></label>
+    </div>
+    <div class="preview" id="c-preview"></div>
+    <div class="actions">
+      <button type="button" class="ghost" data-close>Batal</button>
+      <button type="submit" class="primary">Simpan</button>
+    </div>
+  </form>
+</div>
+
+<!-- ========== Dialog: ambil untung ========== -->
+<div class="overlay" id="dlg-out" hidden>
+  <form class="sheet" id="f-out" autocomplete="off">
+    <h2>Ambil untung</h2>
+    <div class="grid2">
+      <label>Tanggal<input id="w-date" type="date" required></label>
+      <label>Diambil dalam
+        <select id="w-cur"><option value="IDR">Rupiah (Rp)</option><option value="EGP">Pound (EGP)</option></select>
+      </label>
+    </div>
+    <div class="grid2">
+      <label>Jumlah<input id="w-amount" type="number" inputmode="decimal" step="any" min="0" required></label>
+      <label>Catatan<input id="w-note" placeholder="Opsional"></label>
+    </div>
+    <div class="preview" id="w-preview"></div>
+    <div class="actions">
+      <button type="button" class="ghost" data-close>Batal</button>
+      <button type="submit" class="primary">Simpan</button>
+    </div>
+  </form>
+</div>
+
+<!-- ========== Dialog: kas lain ========== -->
+<div class="overlay" id="dlg-cash" hidden>
+  <form class="sheet" id="f-cash" autocomplete="off">
+    <h2>Kas lain</h2>
+    <p class="muted">Untuk saldo awal, tambah modal, biaya admin, atau pengeluaran lain.</p>
+    <div class="grid2">
+      <label>Tanggal<input id="k-date" type="date" required></label>
+      <label>Jenis
+        <select id="k-dir"><option value="in">Uang masuk</option><option value="out">Uang keluar</option></select>
+      </label>
+    </div>
+    <div class="grid2">
+      <label>Mata uang
+        <select id="k-cur"><option value="IDR">Rupiah (Rp)</option><option value="EGP">Pound (EGP)</option></select>
+      </label>
+      <label>Jumlah<input id="k-amount" type="number" inputmode="decimal" step="any" min="0" required></label>
+    </div>
+    <label>Keterangan<input id="k-note" placeholder="Saldo awal, biaya admin, dll." required></label>
+    <div class="actions">
+      <button type="button" class="ghost" data-close>Batal</button>
+      <button type="submit" class="primary">Simpan</button>
+    </div>
+  </form>
+</div>
+
+<!-- ========== Dialog: konfirmasi ========== -->
+<div class="overlay" id="dlg-confirm" hidden>
+  <div class="sheet small">
+    <h2 id="cf-title">Yakin?</h2>
+    <p class="muted" id="cf-text"></p>
+    <div class="actions">
+      <button type="button" class="ghost" data-close>Batal</button>
+      <button type="button" class="danger" id="cf-ok">Hapus</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== Dialog: teks tagihan ========== -->
+<div class="overlay" id="dlg-text" hidden>
+  <div class="sheet">
+    <h2 id="tx-title">Pesan tagihan</h2>
+    <textarea id="tx-area" rows="9" readonly></textarea>
+    <div class="actions">
+      <button type="button" class="ghost" data-close>Tutup</button>
+      <button type="button" class="primary" id="tx-copy">Salin</button>
+    </div>
+  </div>
+</div>
+
+<datalist id="dl-customers"></datalist>
+<datalist id="dl-products"></datalist>
+<div id="toast" class="toast" hidden></div>
+
+<script src="app.js"></script>
+
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
