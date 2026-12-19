@@ -109,3 +109,6 @@ textarea{resize:vertical}
 .cust{margin-bottom:12px}
 .cust .items{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}
 .cust .it{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:4px 0}
+
+.stage{max-width:880px;margin:12px auto 0;padding:0 16px}
+.stage canvas{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:14px;border:1px solid var(--line)}

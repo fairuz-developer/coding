@@ -1,4 +1,4 @@
-/* Babehsel - Buku Kas Rupiah & Pound
+/* Babeh Cell - Buku Kas Rupiah & Pound
    Data: db (server) kalau tersedia, kalau tidak jatuh ke localStorage. */
 (function () {
   'use strict';
@@ -541,7 +541,7 @@
     var csv = buildCsv();
     try {
       var dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
-      if (dl) { await dl.save({ filename: 'babehsel-penjualan.csv', data: csv }); toast('Siap diunduh'); return; }
+      if (dl) { await dl.save({ filename: 'babeh-cell-penjualan.csv', data: csv }); toast('Siap diunduh'); return; }
     } catch (e) { if (e && e.code === 'declined') return; }
     showText('Data penjualan (CSV)', csv);
   }
@@ -551,7 +551,7 @@
     var t = { IDR: 0, EGP: 0 };
     var lines = items.map(function (s) { t[s.cur] += remOf(s); return '- ' + fDate(s.date) + ' ' + (s.product || 'Pembelian') + ': ' + fmt(s.cur, remOf(s)); });
     var total = (t.IDR > EPS ? fIDR(t.IDR) : '') + (t.IDR > EPS && t.EGP > EPS ? ' + ' : '') + (t.EGP > EPS ? fEGP(t.EGP) : '');
-    return 'Halo kak ' + name + ', mengingatkan tagihan dari Babehsel ya:\n' + lines.join('\n') + '\nTotal: ' + total + '\nMohon konfirmasi pembayarannya ya kak. Terima kasih!';
+    return 'Halo kak ' + name + ', mengingatkan tagihan dari Babeh Cell ya:\n' + lines.join('\n') + '\nTotal: ' + total + '\nMohon konfirmasi pembayarannya ya kak. Terima kasih!';
   }
 
   $('view').addEventListener('click', function (e) {
