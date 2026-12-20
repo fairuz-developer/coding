@@ -40,7 +40,7 @@ const services = buildServices();
 const pay = buildPay();
 const grid = makeGrid(); scene.add(grid);
 const sparks = makeParticles(420, [18, 12, 22], { seed: 33, size: 24, flow: new THREE.Vector3(0, 0.5, 0.8) }); scene.add(sparks);
-const shock = [0, 1, 2].map((i) => { const r = makeRing(i === 1 ? 0xb58aff : 0x6fb0ff, 0.06); r.rotation.x = Math.PI / 2; scene.add(r); return r; });
+const shock = [0, 1, 2].map((i) => { const r = makeRing(i === 1 ? 0xe1e3e5 : 0xd3d5d8, 0.06); r.rotation.x = Math.PI / 2; scene.add(r); return r; });
 const shockV = [0, 1, 2].map(() => { const r = makeRing(0xffffff, 0.04); scene.add(r); return r; });
 const glCanvas = $('gl');
 
@@ -48,50 +48,50 @@ const glCanvas = $('gl');
 const s1a = T('glowtxt', '<span style="font-size:178px">INTERNET</span><span style="font-size:178px" class="grad">HABIS?</span>', { top: '1130px' });
 const s1b = T('glowtxt', '<span style="font-size:230px">PULSA</span><span style="font-size:190px" class="grad">BUTUH?</span>', { top: '1100px' });
 const s1c = T('glowtxt', '<span style="font-size:84px">URUSAN PEMBAYARAN</span><span style="font-size:210px" class="grad">RIBET?</span>', { top: '1120px' });
-const tag3 = T('glowtxt', '<span class="tech" style="font-size:30px;color:#9fc0ff;letter-spacing:10px;margin-bottom:14px">KEBUTUHAN DIGITAL</span><span style="font-size:76px">SATU TEMPAT,</span><span style="font-size:96px" class="grad">BANYAK SOLUSI!</span>', { top: '1440px' });
+const tag3 = T('glowtxt', '<span class="tech" style="font-size:30px;color:#cccfd2;letter-spacing:10px;margin-bottom:14px">KEBUTUHAN DIGITAL</span><span style="font-size:76px">SATU TEMPAT,</span><span style="font-size:96px" class="grad">BANYAK SOLUSI!</span>', { top: '1440px' });
 const SZ = { wifi: [112, 148], pulsa: [190, 104], khot: [150, 0], rusum: [110, 190], syahadah: [110, 160], fawry: [140, 0], vodafone: [150, 190] };
 const svcT = SERVICES.map((sv, i) => {
   const [a, b] = SZ[sv.id];
-  let html = `<span class="tech" style="font-size:30px;color:#b9d0ff;letter-spacing:10px;margin-bottom:16px">LAYANAN 0${i + 1} / 07</span>`;
+  let html = `<span class="tech" style="font-size:30px;color:#dadcde;letter-spacing:10px;margin-bottom:16px">LAYANAN 0${i + 1} / 07</span>`;
   if (sv.id === 'khot') html += `<span style="font-size:${a}px" class="grad">KHOT ARDI</span>`;
   else if (sv.id === 'fawry') html += `<span style="font-size:${a}px" class="grad">FAWRY PAY</span>`;
   else if (sv.id === 'pulsa') html += `<span style="font-size:${a}px">PULSA</span><span style="font-size:${b}px" class="grad">ALL OPERATOR</span>`;
   else html += `<span style="font-size:${a}px">${sv.lines[0]}</span><span style="font-size:${b}px" class="grad">${sv.lines[1]}</span>`;
   return T('glowtxt', html, { top: (sv.id === 'khot' || sv.id === 'fawry' ? 1420 : 1360) + 'px' });
 });
-const hdr = document.createElement('div'); hdr.style.cssText = 'position:absolute;left:0;top:150px;width:1080px;text-align:center;opacity:0'; hdr.innerHTML = '<div class="tech" style="font-size:30px;letter-spacing:12px;color:#cfe0ff">BABEH CELL</div><div id="dots" style="margin-top:20px;display:flex;justify-content:center;gap:16px"></div>'; ui.appendChild(hdr);
+const hdr = document.createElement('div'); hdr.style.cssText = 'position:absolute;left:0;top:150px;width:1080px;text-align:center;opacity:0'; hdr.innerHTML = '<img src="logo.png" style="width:96px;height:96px;border-radius:50%;box-shadow:0 0 36px rgba(220,228,240,.55)"><div class="tech" style="display:none;font-size:30px;letter-spacing:12px;color:#e6e7e8">BABEH CELL</div><div id="dots" style="margin-top:20px;display:flex;justify-content:center;gap:16px"></div>'; ui.appendChild(hdr);
 const dots = hdr.querySelector('#dots'); for (let i = 0; i < 7; i++) { const d = document.createElement('div'); d.style.cssText = 'width:60px;height:8px;border-radius:4px;background:rgba(255,255,255,.22)'; dots.appendChild(d); }
 const mont = T('glowtxt', '<span style="font-size:104px">SEMUA ADA DI</span><span style="font-size:116px" class="grad">SATU TEMPAT!</span>', { top: '1380px' });
-const payT = T('glowtxt', '<span class="tech" style="font-size:36px;color:#9fc0ff;letter-spacing:12px;margin-bottom:12px">METODE</span><span style="font-size:120px">PEMBAYARAN</span><span style="font-size:150px" class="grad">MUDAH</span>', { top: '170px' });
+const payT = T('glowtxt', '<span class="tech" style="font-size:36px;color:#cccfd2;letter-spacing:12px;margin-bottom:12px">METODE</span><span style="font-size:120px">PEMBAYARAN</span><span style="font-size:150px" class="grad">MUDAH</span>', { top: '170px' });
 const slowT = T('glowtxt', '<span style="font-size:128px">SLOW RESPON?</span><span style="font-size:176px" class="grad">CALL AJA!</span>', { top: '1230px' });
-const ring = document.createElement('div'); ring.style.cssText = 'position:absolute;left:440px;top:880px;width:200px;height:200px;opacity:0'; ring.innerHTML = '<div class="rg" style="position:absolute;inset:0;border-radius:50%;border:5px solid #37c8ff"></div><div class="rg" style="position:absolute;inset:0;border-radius:50%;border:5px solid #37c8ff"></div><div class="rg" style="position:absolute;inset:0;border-radius:50%;border:5px solid #9a55ff"></div><div id="ph" style="position:absolute;inset:24px;border-radius:50%;background:linear-gradient(145deg,#2a70ff,#7a3dff);box-shadow:0 0 50px rgba(42,112,255,.9);display:flex;align-items:center;justify-content:center"><svg width="90" height="90" viewBox="0 0 24 24" fill="#fff"><path d="M6.6 10.8a15.1 15.1 0 006.6 6.6l2.2-2.2a1 1 0 011-.25 11.4 11.4 0 003.6.57 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.45.57 3.57a1 1 0 01-.25 1z"/></svg></div>'; ui.appendChild(ring);
+const ring = document.createElement('div'); ring.style.cssText = 'position:absolute;left:440px;top:880px;width:200px;height:200px;opacity:0'; ring.innerHTML = '<div class="rg" style="position:absolute;inset:0;border-radius:50%;border:5px solid #b5b9be"></div><div class="rg" style="position:absolute;inset:0;border-radius:50%;border:5px solid #b5b9be"></div><div class="rg" style="position:absolute;inset:0;border-radius:50%;border:5px solid #c5c8cc"></div><div id="ph" style="position:absolute;inset:24px;border-radius:50%;background:linear-gradient(145deg,#aeb2b8,#b8bcc1);box-shadow:0 0 50px rgba(174,178,184,.9);display:flex;align-items:center;justify-content:center"><svg width="90" height="90" viewBox="0 0 24 24" fill="#fff"><path d="M6.6 10.8a15.1 15.1 0 006.6 6.6l2.2-2.2a1 1 0 011-.25 11.4 11.4 0 003.6.57 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.45.57 3.57a1 1 0 01-.25 1z"/></svg></div>'; ui.appendChild(ring);
 const rgs = ring.querySelectorAll('.rg'); const phIcon = ring.querySelector('#ph');
 
 function plate(id, left, top, w, h, inner) { const d = document.createElement('div'); d.className = 'plate'; d.id = id; d.style.cssText = `left:${left}px;top:${top}px;width:${w}px;height:${h}px`; d.innerHTML = inner; ui.appendChild(d); return d; }
 const IN = 'position:absolute;left:0;width:100%;text-align:center;font-weight:900;text-transform:uppercase;';
-const qr = (src, size, top) => `<div style="position:absolute;left:50%;top:${top}px;margin-left:${-size / 2}px;width:${size}px;height:${size}px;background:#fff;border-radius:28px;padding:16px;box-sizing:border-box;box-shadow:0 0 50px rgba(55,200,255,.6)"><img src="${src}" style="width:100%;height:100%;display:block"></div>`;
+const qr = (src, size, top) => `<div style="position:absolute;left:50%;top:${top}px;margin-left:${-size / 2}px;width:${size}px;height:${size}px;background:#fff;border-radius:28px;padding:16px;box-sizing:border-box;box-shadow:0 0 50px rgba(181,185,190,.6)"><img src="${src}" style="width:100%;height:100%;display:block"></div>`;
 const po = plate('po', 50, 650, 980, 960,
   `<div class="grad" style="${IN}top:44px;font-size:92px;line-height:1">ORDER SEKARANG!</div>` +
-  `<div class="tech" style="${IN}top:158px;font-size:30px;letter-spacing:12px;color:#9fc0ff">WHATSAPP</div>` +
-  `<div style="${IN}top:204px;font-size:78px;letter-spacing:-1px;text-shadow:0 0 30px rgba(42,112,255,.9)">+62 852-1966-2235</div>` +
-  `<div class="mono" style="${IN}top:312px;font-size:42px;font-weight:800;text-transform:none;color:#cfe0ff">https://wa.me/6285219662235</div>` +
+  `<div class="tech" style="${IN}top:158px;font-size:30px;letter-spacing:12px;color:#cccfd2">WHATSAPP</div>` +
+  `<div style="${IN}top:204px;font-size:78px;letter-spacing:-1px;text-shadow:0 0 30px rgba(174,178,184,.9)">+62 852-1966-2235</div>` +
+  `<div class="mono" style="${IN}top:312px;font-size:42px;font-weight:800;text-transform:none;color:#e6e7e8">https://wa.me/6285219662235</div>` +
   qr('qr_order.png', 440, 410));
 const pg = plate('pg', 30, 650, 1020, 960,
   `<div style="${IN}top:40px;font-size:96px;line-height:1">JOIN GRUP</div>` +
   `<div class="grad" style="${IN}top:140px;font-size:112px;line-height:1">BABEH CELL!</div>` +
   qr('qr_group.png', 400, 290) +
-  `<div class="mono" style="${IN}top:718px;font-size:40px;text-transform:none;color:#cfe0ff;font-weight:800">https://chat.whatsapp.com/</div>` +
+  `<div class="mono" style="${IN}top:718px;font-size:40px;text-transform:none;color:#e6e7e8;font-weight:800">https://chat.whatsapp.com/</div>` +
   `<div class="mono" style="${IN}top:782px;font-size:35px;text-transform:none;color:#fff;font-weight:700;letter-spacing:0">H4rhh8KTTG9HfQmtvax6r5?s=cl&amp;p=a&amp;mlu=4&amp;ilr=4</div>`);
 const fin1 = T('glowtxt', '<span style="font-size:80px">KEBUTUHAN DIGITAL?</span>', { top: '1260px' });
 const fin2 = T('glowtxt', '<span style="font-size:136px">BABEH CELL</span><span style="font-size:136px" class="grad">SOLUSINYA!</span>', { top: '1360px' });
-const fin3 = T('', '<span class="mono" style="font-size:40px;color:#cfe0ff;font-weight:800;text-transform:none">wa.me/6285219662235</span>', { top: '1700px' });
+const fin3 = T('', '<span class="mono" style="font-size:40px;color:#e6e7e8;font-weight:800;text-transform:none">wa.me/6285219662235</span>', { top: '1700px' });
 const wipeEl = $('wipe');
 const WIPES = [4.95, 12.45, SERVICE_START - 0.2, ...Array.from({ length: 6 }, (_, i) => SERVICE_START + SLOT * (i + 1) - 0.18), SERVICE_START + SLOT * 7 - 0.18, PAY_START - 0.2, 42.45];
-const crack = document.createElement('div'); crack.style.cssText = 'position:absolute;left:340px;top:700px;width:400px;height:400px;border-radius:50%;border:8px solid #fff;box-shadow:0 0 60px #37c8ff,inset 0 0 60px #37c8ff;opacity:0'; ui.appendChild(crack);
+const crack = document.createElement('div'); crack.style.cssText = 'position:absolute;left:340px;top:700px;width:400px;height:400px;border-radius:50%;border:8px solid #fff;box-shadow:0 0 60px #b5b9be,inset 0 0 60px #b5b9be;opacity:0'; ui.appendChild(crack);
 
 function setBg(a, b) { bg.style.background = a; bg2.style.background = b || 'none'; }
-const BG_MAIN = `radial-gradient(ellipse at 50% 38%,#1b5cff 0%,#0b2aa8 28%,#071459 55%,#030720 100%)`;
-const BG_MAIN2 = `radial-gradient(ellipse at 50% 100%,rgba(130,70,255,.45),transparent 55%)`;
+const BG_MAIN = `radial-gradient(ellipse at 50% 36%,#5c626c 0%,#363b44 26%,#1a1d23 55%,#060709 100%)`;
+const BG_MAIN2 = `radial-gradient(ellipse at 50% 100%,rgba(200,208,222,.22),transparent 55%)`;
 
 function frame(t) {
   // reset lights
@@ -112,9 +112,9 @@ function frame(t) {
 
   // ---- backgrounds
   glCanvas.style.filter = 'none'; bg.style.filter = 'none';
-  if (t < 5.0) setBg(`radial-gradient(ellipse at 50% 42%,rgba(20,60,200,${0.55 * seg(t, 0, 1)}) 0%,rgba(5,10,60,1) 55%,#010310 100%)`);
-  else if (t < 12.55) { setBg(`linear-gradient(180deg,#0a0f48 0%,#1a1670 55%,#2b1d7a 100%)`, `radial-gradient(ellipse at 50% 30%,rgba(90,60,220,.4),transparent 60%)`); if (t >= 12) { const f = seg(t, 12, 12.4); const flt = `saturate(${lerp(1, 0.2, f)}) contrast(${lerp(1, 1.25, f)})`; bg.style.filter = flt; glCanvas.style.filter = flt; } }
-  else if (t < 42.45 && t >= PAY_START - 0.2) setBg(`radial-gradient(ellipse at 50% 40%,#2a3cff 0%,#14238f 30%,#0a1050 58%,#030720 100%)`, `radial-gradient(ellipse at 50% 100%,rgba(150,80,255,.5),transparent 60%)`);
+  if (t < 5.0) setBg(`radial-gradient(ellipse at 50% 42%,rgba(120,128,142,${0.55 * seg(t, 0, 1)}) 0%,rgba(16,18,22,1) 55%,#020203 100%)`);
+  else if (t < 12.55) { setBg(`linear-gradient(180deg,#101318 0%,#232832 55%,#323946 100%)`, `radial-gradient(ellipse at 50% 30%,rgba(200,208,222,.22),transparent 60%)`); if (t >= 12) { const f = seg(t, 12, 12.4); const flt = `saturate(${lerp(1, 0.2, f)}) contrast(${lerp(1, 1.25, f)})`; bg.style.filter = flt; glCanvas.style.filter = flt; } }
+  else if (t < 42.45 && t >= PAY_START - 0.2) setBg(`radial-gradient(ellipse at 50% 40%,#6b727e 0%,#3a404a 30%,#1b1e25 58%,#060709 100%)`, `radial-gradient(ellipse at 50% 100%,rgba(210,218,232,.28),transparent 60%)`);
   else setBg(BG_MAIN, BG_MAIN2);
 
   // ---- S1 text
@@ -135,7 +135,7 @@ function frame(t) {
     const ang = lerp(0.3, -0.1, eInOut(seg(u, 0, 5.8)));
     cam.position.set(Math.sin(ang) * camZ, lerp(2.0, 1.6, seg(u, 0, 5)), Math.cos(ang) * camZ);
     cam.lookAt(0, 0.7, 0);
-    scene.environmentIntensity = 1.0;
+    scene.environmentIntensity = 0.75;
   }
   show(tag3, t, 15.1, 18.4, { in: 0.35, from: 1.3 });
 
@@ -145,7 +145,7 @@ function frame(t) {
   svcT.forEach((el, i) => show(el, t, sv + SLOT * i + 0.12, sv + SLOT * (i + 1) - 0.08, { in: 0.3, from: 1.5, dx: i % 2 ? 160 : -160 }));
   const act = Math.floor((t - sv) / SLOT);
   hdr.style.opacity = t >= sv && t < sv + SLOT * 7 ? Math.min(1, seg(t, sv, sv + 0.3)).toFixed(2) : 0;
-  [...dots.children].forEach((d, i) => { const on = i <= act; d.style.background = on ? (i === act ? '#37c8ff' : '#2a70ff') : 'rgba(255,255,255,.22)'; d.style.boxShadow = i === act ? '0 0 16px #37c8ff' : 'none'; });
+  [...dots.children].forEach((d, i) => { const on = i <= act; d.style.background = on ? (i === act ? '#b5b9be' : '#aeb2b8') : 'rgba(255,255,255,.22)'; d.style.boxShadow = i === act ? '0 0 16px #b5b9be' : 'none'; });
   show(mont, t, sv + SLOT * 7 + 0.1, 35.75, { in: 0.35, from: 1.4 });
 
   // ---- S5 pay
@@ -163,7 +163,7 @@ function frame(t) {
     logo.update(phase === 'mid' ? 10 + (t - e0) : uu, { sweepAt: phase === 'fin' ? 1.6 : 99, pulse: phase === 'fin' ? 1 : 0.6 });
     grid.position.y = logo.root.position.y + logo.floorY * logo.root.scale.x; grid.material.uniforms.uT.value = t;
     sparks.material.uniforms.uT.value = t; sparks.position.set(0, 1, 0);
-    scene.environmentIntensity = 1.0;
+    scene.environmentIntensity = 0.75;
     // camera: approach logo
     const k0 = eOut(seg(t, e0, 45.2));
     let dist = lerp(22, 13.6, k0) - (phase === 'mid' ? 0.6 * seg(t, 45.2, fin0) : 0);

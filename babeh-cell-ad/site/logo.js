@@ -3,6 +3,8 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import * as opentype from '/node_modules/opentype.js/dist/opentype.mjs';
 import { mat, seg, eOut, eBack, eOut5, glowSprite, rng, lerp, clamp, eInOut } from './core.js';
 
+export const logoTex = await new Promise((res) => new THREE.TextureLoader().load('/site/logo.png', (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; res(t); }));
+
 export async function loadFont() {
   const buf = await (await fetch('/node_modules/@fontsource/montserrat/files/montserrat-latin-900-normal.woff')).arrayBuffer();
   return opentype.parse(buf);
@@ -44,33 +46,33 @@ function makeWord(font, text, size, mats, track = 0.06) {
 export function makeLogo(font, S = 1) {
   const root = new THREE.Group();
   const size = 1.0 * S;
-  const word1 = makeWord(font, 'BABEH', size, () => new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0.85, roughness: 0.22, clearcoat: 1, emissive: 0x7f9bff, emissiveIntensity: 0.55, envMapIntensity: 1.7 }));
-  const blueMat = () => new THREE.MeshPhysicalMaterial({ color: 0x2f7bff, emissive: 0x1450ff, emissiveIntensity: 0.55, metalness: 0.7, roughness: 0.18, clearcoat: 1, envMapIntensity: 1.4 });
+  const word1 = makeWord(font, 'BABEH', size, () => new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0.85, roughness: 0.22, clearcoat: 1, emissive: 0xdbdde0, emissiveIntensity: 0.55, envMapIntensity: 1.7 }));
+  const blueMat = () => new THREE.MeshPhysicalMaterial({ color: 0x8e97a7, emissive: 0x2a303a, emissiveIntensity: 0.35, metalness: 0.85, roughness: 0.24, clearcoat: 1, envMapIntensity: 1.1 });
   const word2 = makeWord(font, 'CELL', size, () => blueMat(), 0.2);
   word1.group.position.y = 0.55 * S; word2.group.position.y = -0.62 * S;
   root.add(word1.group, word2.group);
 
   // emblem: glass badge with signal arcs
   const emb = new THREE.Group(); emb.position.set(0, 1.95 * S, 0);
-  const badge = new THREE.Mesh(new RoundedBoxGeometry(1.2 * S, 1.2 * S, 0.22 * S, 6, 0.3 * S), new THREE.MeshPhysicalMaterial({ color: 0x0b1f7a, metalness: 0.6, roughness: 0.12, clearcoat: 1, envMapIntensity: 1.3 }));
-  badge.rotation.z = Math.PI / 4; emb.add(badge);
-  const ringM = new THREE.Mesh(new THREE.TorusGeometry(0.78 * S, 0.035 * S, 12, 96), mat.glow(0x37c8ff, 1)); emb.add(ringM);
+  const R = 0.86 * S;
+  const lt = logoTex; 
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.03, R * 1.03, 0.16 * S, 72), new THREE.MeshPhysicalMaterial({ color: 0xc9d0da, metalness: 1, roughness: 0.18, clearcoat: 1, envMapIntensity: 1.8 }));
+  body.rotation.x = Math.PI / 2; emb.add(body);
+  const faceM = () => new THREE.MeshBasicMaterial({ map: lt, toneMapped: false });
+  const f1 = new THREE.Mesh(new THREE.CircleGeometry(R, 72), faceM()); f1.position.z = 0.082 * S; emb.add(f1);
+  const f2 = new THREE.Mesh(new THREE.CircleGeometry(R, 72), faceM()); f2.position.z = -0.082 * S; f2.rotation.y = Math.PI; emb.add(f2);
+  const ringM = new THREE.Mesh(new THREE.TorusGeometry(R * 1.06, 0.035 * S, 12, 96), mat.glow(0xe8edf5, 1)); emb.add(ringM);
   const arcs = [];
-  for (let i = 1; i <= 3; i++) {
-    const a = new THREE.Mesh(new THREE.TorusGeometry(0.2 * i * S, 0.055 * S, 12, 48, Math.PI / 2), new THREE.MeshBasicMaterial({ color: i === 3 ? 0x9a55ff : 0xffffff, toneMapped: false }));
-    a.rotation.z = Math.PI / 4; a.position.set(-0.28 * S, -0.28 * S, 0.13 * S); emb.add(a); arcs.push(a);
-  }
-  const dot = new THREE.Mesh(new THREE.SphereGeometry(0.075 * S, 20, 20), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })); dot.position.set(-0.28 * S, -0.28 * S, 0.13 * S); emb.add(dot);
-  const orb = new THREE.Mesh(new THREE.SphereGeometry(0.09 * S, 16, 16), mat.glow(0xb58aff, 1)); emb.add(orb);
-  const eg = glowSprite(0x2a70ff, 3.4 * S, 0.9); eg.position.z = -0.2; emb.add(eg);
+  const orb = new THREE.Mesh(new THREE.SphereGeometry(0.09 * S, 16, 16), mat.glow(0xe1e3e5, 1)); emb.add(orb);
+  const eg = glowSprite(0xaeb2b8, 3.4 * S, 0.9); eg.position.z = -0.2; emb.add(eg);
   root.add(emb);
 
   // reflection copy (floor mirror)
   const refl = new THREE.Group();
-  const rm = () => new THREE.MeshBasicMaterial({ color: 0x2f7bff, transparent: true, opacity: 0.06, depthWrite: false, blending: THREE.AdditiveBlending });
+  const rm = () => new THREE.MeshBasicMaterial({ color: 0xb0b5bb, transparent: true, opacity: 0.06, depthWrite: false, blending: THREE.AdditiveBlending });
   const reflMeshes = [];
   for (const w of [word1, word2]) for (const l of w.letters) { const m = new THREE.Mesh(l.mesh.geometry, rm()); const h = new THREE.Group(); h.add(m); refl.add(h); reflMeshes.push({ h, l, w }); }
-  const sweep = new THREE.PointLight(0xcfe0ff, 0, 12, 1.4); root.add(sweep);
+  const sweep = new THREE.PointLight(0xe6e7e8, 0, 12, 1.4); root.add(sweep);
 
   const api = {
     root, word1, word2, emb, refl, reflMeshes, floorY: -1.65 * S,
@@ -96,7 +98,7 @@ export function makeLogo(font, S = 1) {
       emb.rotation.x = Math.sin(u * 1.1) * 0.08;
       arcs.forEach((a, i) => { const lit = 0.55 + 0.45 * Math.max(0, Math.sin(u * 4 - i * 0.9)); a.material.color.setRGB(lit, lit, lit); if (i === 2) a.material.color.setRGB(0.55 * lit + 0.2, 0.3 * lit, lit + 0.3); });
       ringM.rotation.z = u * 0.6;
-      orb.position.set(Math.cos(u * 2.2) * 0.78 * S, Math.sin(u * 2.2) * 0.78 * S, 0);
+      orb.position.set(Math.cos(u * 2.2) * 0.93 * S, Math.sin(u * 2.2) * 0.93 * S, 0);
       // mirror
       refl.position.y = this.floorY * 2; refl.scale.y = -1;
       reflMeshes.forEach(({ h, l, w }) => { h.position.copy(l.holder.position).add(w.group.position); h.rotation.copy(l.holder.rotation); h.scale.copy(l.holder.scale); });

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 export const W = 1080, H = 1920;
-export const C = { navy: 0x050b2e, deep: 0x0a1a6b, electric: 0x1f6bff, cyan: 0x37c8ff, white: 0xffffff, purple: 0x8a4dff };
+export const C = { navy: 0x151719, deep: 0x303439, electric: 0xa8adb3, cyan: 0xb5b9be, white: 0xffffff, purple: 0xc1c4c9 };
 
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const seg = (t, a, b) => clamp((t - a) / (b - a));
@@ -33,11 +33,11 @@ scene.environmentIntensity = 0.5;
 export const cam = new THREE.PerspectiveCamera(32, W / H, 0.1, 300);
 
 // lights
-export const hemi = new THREE.HemisphereLight(0x6fa0ff, 0x120a3a, 0.55);
-export const key = new THREE.DirectionalLight(0xdbe7ff, 2.2); key.position.set(3, 6, 8);
-export const rimB = new THREE.PointLight(0x2a70ff, 90, 40, 1.6); rimB.position.set(-5, 2, -2);
-export const rimP = new THREE.PointLight(0x9a55ff, 70, 40, 1.6); rimP.position.set(5, -1, -3);
-export const fillC = new THREE.PointLight(0x37c8ff, 40, 30, 1.8); fillC.position.set(0, 3, 6);
+export const hemi = new THREE.HemisphereLight(0xd3d5d8, 0x1c1e21, 0.55);
+export const key = new THREE.DirectionalLight(0xecedee, 2.2); key.position.set(3, 6, 8);
+export const rimB = new THREE.PointLight(0xaeb2b8, 90, 40, 1.6); rimB.position.set(-5, 2, -2);
+export const rimP = new THREE.PointLight(0xc5c8cc, 70, 40, 1.6); rimP.position.set(5, -1, -3);
+export const fillC = new THREE.PointLight(0xb5b9be, 40, 30, 1.8); fillC.position.set(0, 3, 6);
 scene.add(hemi, key, rimB, rimP, fillC);
 
 export function mkCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
@@ -62,7 +62,7 @@ export function glowSprite(color, size, opacity = 1) {
 export function makeParticles(n, spread, opts = {}) {
   const r = rng(opts.seed || 7);
   const pos = new Float32Array(n * 3), seed = new Float32Array(n * 4), col = new Float32Array(n * 3);
-  const cols = opts.colors || [0x2a70ff, 0x37c8ff, 0xffffff, 0x9a55ff];
+  const cols = opts.colors || [0xaeb2b8, 0xb5b9be, 0xffffff, 0xc5c8cc];
   const tmp = new THREE.Color();
   for (let i = 0; i < n; i++) {
     pos[i * 3] = (r() - 0.5) * spread[0]; pos[i * 3 + 1] = (r() - 0.5) * spread[1]; pos[i * 3 + 2] = (r() - 0.5) * spread[2];
@@ -99,7 +99,7 @@ export function makeParticles(n, spread, opts = {}) {
 export function makeGrid(size = 60) {
   const mat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-    uniforms: { uT: { value: 0 }, uC: { value: new THREE.Color(0x2a70ff) }, uC2: { value: new THREE.Color(0x9a55ff) }, uA: { value: 1 } },
+    uniforms: { uT: { value: 0 }, uC: { value: new THREE.Color(0xaeb2b8) }, uC2: { value: new THREE.Color(0xc5c8cc) }, uA: { value: 1 } },
     vertexShader: `varying vec2 vUv; varying vec3 vW; void main(){ vUv=uv; vec4 w = modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader: `
       uniform float uT, uA; uniform vec3 uC, uC2; varying vec2 vUv; varying vec3 vW;
@@ -118,19 +118,19 @@ export function makeGrid(size = 60) {
 }
 
 // expanding ring (shockwave / pulse); animate via setRing
-export function makeRing(color = 0x37c8ff, tube = 0.05) {
+export function makeRing(color = 0xb5b9be, tube = 0.05) {
   const m = new THREE.Mesh(new THREE.TorusGeometry(1, tube*0.28, 6, 160), new THREE.MeshBasicMaterial({ color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
   return m;
 }
 export function setRing(m, k, maxR, fadePow = 1) { m.visible = k > 0 && k < 1; if (!m.visible) return; const r = eOut(k) * maxR; m.scale.set(r, r, r); m.material.opacity = Math.pow(1 - k, fadePow); }
 
 export const mat = {
-  glass: () => new THREE.MeshPhysicalMaterial({ color: 0x0b1a55, metalness: 0.55, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.1, envMapIntensity: 1.2 }),
-  chrome: () => new THREE.MeshPhysicalMaterial({ color: 0xeaf1ff, metalness: 1, roughness: 0.14, clearcoat: 1, envMapIntensity: 1.5 }),
-  blue: (ei = 0.9) => new THREE.MeshStandardMaterial({ color: 0x1f6bff, emissive: 0x1450ff, emissiveIntensity: ei, metalness: 0.35, roughness: 0.28 }),
-  purple: (ei = 0.9) => new THREE.MeshStandardMaterial({ color: 0x8a4dff, emissive: 0x7a3dff, emissiveIntensity: ei, metalness: 0.35, roughness: 0.3 }),
-  white: () => new THREE.MeshStandardMaterial({ color: 0xf2f6ff, metalness: 0.2, roughness: 0.35 }),
-  glow: (c = 0x37c8ff, o = 1) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, toneMapped: false, blending: THREE.AdditiveBlending, depthWrite: false }),
+  glass: () => new THREE.MeshPhysicalMaterial({ color: 0x282b2f, metalness: 0.55, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.1, envMapIntensity: 1.2 }),
+  chrome: () => new THREE.MeshPhysicalMaterial({ color: 0xf4f4f5, metalness: 1, roughness: 0.14, clearcoat: 1, envMapIntensity: 1.5 }),
+  blue: (ei = 0.9) => new THREE.MeshStandardMaterial({ color: 0xa8adb3, emissive: 0xa2a7ae, emissiveIntensity: ei, metalness: 0.35, roughness: 0.28 }),
+  purple: (ei = 0.9) => new THREE.MeshStandardMaterial({ color: 0xc1c4c9, emissive: 0xb8bcc1, emissiveIntensity: ei, metalness: 0.35, roughness: 0.3 }),
+  white: () => new THREE.MeshStandardMaterial({ color: 0xf8f8f9, metalness: 0.2, roughness: 0.35 }),
+  glow: (c = 0xb5b9be, o = 1) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, toneMapped: false, blending: THREE.AdditiveBlending, depthWrite: false }),
 };
 
 // ---------- 2D icon painters (for textures) ----------
@@ -181,15 +181,15 @@ export const ic = {
   },
 };
 
-export function glassCardTex(title, sub, iconFn, accent = '#2a70ff', w = 640, h = 200) {
+export function glassCardTex(title, sub, iconFn, accent = '#aeb2b8', w = 640, h = 200) {
   const c = mkCanvas(w, h), g = c.getContext('2d');
   rr(g, 6, 6, w - 12, h - 12, 38);
-  const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, 'rgba(14,32,110,.92)'); gr.addColorStop(1, 'rgba(8,16,60,.92)');
+  const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, 'rgba(51,55,60,.92)'); gr.addColorStop(1, 'rgba(28,30,33,.92)');
   g.fillStyle = gr; g.fill(); g.lineWidth = 4; g.strokeStyle = accent; g.stroke();
   g.fillStyle = accent; g.beginPath(); g.arc(100, h / 2, 56, 0, 7); g.fill();
   iconFn(g, 100, h / 2, 76, '#fff');
   g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
   g.font = '800 44px Montserrat'; g.fillText(title, 184, h / 2 - 4);
-  g.fillStyle = '#9fc0ff'; g.font = '600 30px Montserrat'; g.fillText(sub, 184, h / 2 + 44);
+  g.fillStyle = '#cccfd2'; g.font = '600 30px Montserrat'; g.fillText(sub, 184, h / 2 + 44);
   return cTex(c);
 }

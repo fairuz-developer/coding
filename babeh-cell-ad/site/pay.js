@@ -4,9 +4,9 @@ import { scene, cam, mkCanvas, cTex, rr, ic, glowSprite, makeParticles, makeRing
 
 export const PAY_START = 35.8;
 const DEFS = [
-  { a: '#2a7bff', b: '#0a2a9a', top: 'TRANSFER BANK', big: 'BCA', sub: '', hit: 37.15 },
-  { a: '#9a55ff', b: '#2a1c9a', top: 'TRANSFER BANK', big: 'JAGO', sub: '', hit: 39.1 },
-  { a: '#37c8ff', b: '#1450c8', top: 'CASH', big: 'CASH', sub: 'KHUSUS DAERAH ASYIR', hit: 40.55 },
+  { a: '#7b8494', b: '#262b35', top: 'TRANSFER BANK', big: 'BCA', sub: '', hit: 37.15 },
+  { a: '#97a0b0', b: '#303644', top: 'TRANSFER BANK', big: 'JAGO', sub: '', hit: 39.1 },
+  { a: '#b2bac8', b: '#3c4352', top: 'CASH', big: 'CASH', sub: 'KHUSUS DAERAH ASYIR', hit: 40.55 },
 ];
 
 function cardTex(d, i) {
@@ -21,10 +21,10 @@ function cardTex(d, i) {
   g.fillStyle = 'rgba(255,255,255,.08)'; g.beginPath(); g.arc(w - 120, 120, 260, 0, 7); g.fill();
   g.restore();
   g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 6; rr(g, 4, 4, w - 8, h - 8, 54); g.stroke();
-  g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = 'rgba(255,255,255,.92)';
+  g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = 'rgba(255,255,255,.92)'; g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 14;
   if (i < 2) {
     // chip
-    g.fillStyle = '#e8eefc'; rr(g, 70, 70, 110, 84, 16); g.fill(); g.strokeStyle = '#7f95c9'; g.lineWidth = 4; g.beginPath(); g.moveTo(125, 70); g.lineTo(125, 154); g.moveTo(70, 112); g.lineTo(180, 112); g.stroke();
+    g.fillStyle = '#f1f2f3'; rr(g, 70, 70, 110, 84, 16); g.fill(); g.strokeStyle = '#bec2c7'; g.lineWidth = 4; g.beginPath(); g.moveTo(125, 70); g.lineTo(125, 154); g.moveTo(70, 112); g.lineTo(180, 112); g.stroke();
     ic.wifi(g, w - 130, 120, 100, 'rgba(255,255,255,.9)');
     g.fillStyle = 'rgba(255,255,255,.9)'; g.font = '800 54px Montserrat'; g.fillText(d.top, 70, 300);
     g.fillStyle = '#fff'; g.font = '900 230px Montserrat'; g.fillText(d.big, 62, 500);
@@ -43,13 +43,13 @@ export function buildPay() {
   const root = new THREE.Group(); scene.add(root);
   const cards = DEFS.map((d, i) => {
     const h = new THREE.Group();
-    const body = new THREE.Mesh(new RoundedBoxGeometry(2.84, 1.78, 0.1, 5, 0.12), new THREE.MeshPhysicalMaterial({ color: 0x0b1a66, metalness: 0.9, roughness: 0.2, clearcoat: 1 }));
+    const body = new THREE.Mesh(new RoundedBoxGeometry(2.84, 1.78, 0.1, 5, 0.12), new THREE.MeshPhysicalMaterial({ color: 0x2f3237, metalness: 0.9, roughness: 0.2, clearcoat: 1 }));
     const face = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 1.755), new THREE.MeshBasicMaterial({ map: cardTex(d, i), transparent: true, toneMapped: false })); face.position.z = 0.056;
     const glow = glowSprite(new THREE.Color(d.a).getHex(), 6.0, 0.0); glow.position.z = -0.2;
     h.add(body, face, glow); root.add(h); return { h, glow, d, face };
   });
   const sparks = makeParticles(240, [12, 12, 8], { seed: 71, size: 22, flow: new THREE.Vector3(0, 0.6, 0.2) }); root.add(sparks);
-  const rings = [0, 1].map((i) => { const r = makeRing(i ? 0x9a55ff : 0x37c8ff, 0.05); r.position.z = -1.5; root.add(r); return r; });
+  const rings = [0, 1].map((i) => { const r = makeRing(i ? 0xc5c8cc : 0xb5b9be, 0.05); r.position.z = -1.5; root.add(r); return r; });
   return {
     root,
     update(t) {
