@@ -41,6 +41,32 @@
     sync();
   });
 
+  /* rekening pembayaran */
+  var PAY = window.BABEH_PAY || [];
+  function copyText(btn, text) {
+    var label = btn.textContent;
+    function ok() { btn.textContent = 'Tersalin'; setTimeout(function () { btn.textContent = label; }, 1500); }
+    try { navigator.clipboard.writeText(text).then(ok, function () { btn.textContent = 'Salin manual'; }); } catch (e) { btn.textContent = 'Salin manual'; }
+  }
+  (function () {
+    var box = $('accts');
+    PAY.forEach(function (a) {
+      var d = document.createElement('div'); d.className = 'acct';
+      var bk = document.createElement('span'); bk.className = 'bk'; bk.textContent = a.label || a.bank;
+      var no = document.createElement('span'); no.className = 'no'; no.textContent = a.no;
+      var nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = 'a.n. ' + a.name;
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Salin nomor';
+      b.addEventListener('click', function () { copyText(b, a.no); });
+      [bk, no, nm, b].forEach(function (x) { d.appendChild(x); }); box.appendChild(d);
+    });
+  })();
+  function acctFor(p) {
+    if ($(p + '-pay-cash').checked) return null;
+    var bank = $(p + '-bank').value, r = null;
+    PAY.forEach(function (a) { if (a.bank === bank) r = a; });
+    return r;
+  }
+
   /* daftar harga + pilihan nominal */
   (function () {
     var sel = $('pu-nominal'), t = $('ptable');
@@ -111,6 +137,16 @@
     $('r-text').textContent = text;
     $('r-send').href = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(text);
     $('r-send2').href = 'https://wa.me/' + WA2 + '?text=' + encodeURIComponent(text);
+    var acct = $('r-acct'), cur = current === 'pulsa' ? 'pu' : current === 'wifi' ? 'wi' : 'la', a = acctFor(cur);
+    acct.innerHTML = '';
+    if (a) {
+      var t1 = document.createElement('span'); t1.textContent = 'Transfer ke ' + (a.label || a.bank);
+      var t2 = document.createElement('b'); t2.textContent = a.no;
+      var t3 = document.createElement('span'); t3.textContent = 'a.n. ' + a.name;
+      var cb = document.createElement('button'); cb.type = 'button'; cb.className = 'btn ghost'; cb.style.alignSelf = 'flex-start'; cb.style.marginTop = '6px'; cb.textContent = 'Salin nomor';
+      cb.addEventListener('click', function () { copyText(cb, a.no); });
+      [t1, t2, t3, cb].forEach(function (x) { acct.appendChild(x); }); acct.hidden = false;
+    } else acct.hidden = true;
     $('result').hidden = false;
     $('result').scrollIntoView({ behavior: 'smooth', block: 'center' });
   }

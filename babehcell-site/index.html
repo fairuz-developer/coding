@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Babeh Cell</title>
-<meta name="claude:search" content="Halaman toko Babeh Cell, layanan kebutuhan digital: pulsa semua operator, Tajdid WiFi dan Idhofi, Fawry Pay, pembayaran Rusum dan Syahadah. Ada form pesan pulsa dan WiFi yang membuat pesan WhatsApp otomatis, kalkulator kurs, dan animasi pixel pahlawan berjubah di malam hari. Tampilan gelap bernuansa perak metalik sesuai logo. Ada asisten tanya jawab dan pilihan kartu WE, Vodafone, Etisalat, Orange untuk isi pulsa.">
+<meta name="claude:search" content="Halaman toko Babeh Cell, layanan kebutuhan digital: pulsa semua operator, Tajdid WiFi dan Idhofi, Fawry Pay, Vodafone Cash, pembayaran Rusum dan Syahadah. Ada form pesan pulsa dan WiFi yang membuat pesan WhatsApp otomatis, kalkulator kurs, dan animasi pixel pahlawan berjubah di malam hari. Tampilan gelap bernuansa perak metalik sesuai logo. Ada asisten tanya jawab dan pilihan kartu WE, Vodafone, Etisalat, Orange untuk isi pulsa.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -78,10 +78,10 @@
             <input type="radio" name="pu-pay" id="pu-pay-cash" value="cash"><label for="pu-pay-cash">Cash</label>
           </div>
           <div class="pay-tf" id="pu-tf-box">
-            <label class="fld">Bank
-              <select id="pu-bank"><option>BCA</option></select>
+            <label class="fld">Transfer ke
+              <select id="pu-bank"><option>BCA</option><option>Jago</option><option>Seabank</option><option>DANA</option></select>
             </label>
-            <p class="hint">Nomor rekening dikirim lewat WhatsApp setelah pesanan masuk.</p>
+            <p class="hint">Nomor rekening muncul setelah kamu membuat pesan, dan ada di bagian Metode pembayaran.</p>
           </div>
           <div class="pay-cash" id="pu-cash-box" hidden>
             <label class="chk"><input type="checkbox" id="pu-asyir"> Saya warga Asyir</label>
@@ -110,10 +110,10 @@
             <input type="radio" name="wi-pay" id="wi-pay-cash" value="cash"><label for="wi-pay-cash">Cash</label>
           </div>
           <div class="pay-tf" id="wi-tf-box">
-            <label class="fld">Bank
-              <select id="wi-bank"><option>BCA</option></select>
+            <label class="fld">Transfer ke
+              <select id="wi-bank"><option>BCA</option><option>Jago</option><option>Seabank</option><option>DANA</option></select>
             </label>
-            <p class="hint">Nomor rekening dikirim lewat WhatsApp setelah pesanan masuk.</p>
+            <p class="hint">Nomor rekening muncul setelah kamu membuat pesan, dan ada di bagian Metode pembayaran.</p>
           </div>
           <div class="pay-cash" id="wi-cash-box" hidden>
             <label class="chk"><input type="checkbox" id="wi-asyir"> Saya warga Asyir</label>
@@ -127,7 +127,7 @@
     <form id="f-lain" class="form" data-kind="lain" hidden novalidate>
       <label class="fld">Nama<input id="la-nama" autocomplete="name" placeholder="Nama lengkap"></label>
       <label class="fld">Layanan
-        <select id="la-layanan"><option>Fawry Pay</option><option>Khot Ardi</option><option>Pembayaran Rusum</option><option>Pembayaran Syahadah</option></select>
+        <select id="la-layanan"><option>Fawry Pay</option><option>Vodafone Cash</option><option>Khot Ardi</option><option>Pembayaran Rusum</option><option>Pembayaran Syahadah</option></select>
       </label>
       <label class="fld">Keterangan (nomor, jumlah, atau detail)<input id="la-ket" placeholder="Tulis detail pesanan"></label>
         <fieldset class="pay-f">
@@ -137,10 +137,10 @@
             <input type="radio" name="la-pay" id="la-pay-cash" value="cash"><label for="la-pay-cash">Cash</label>
           </div>
           <div class="pay-tf" id="la-tf-box">
-            <label class="fld">Bank
-              <select id="la-bank"><option>BCA</option></select>
+            <label class="fld">Transfer ke
+              <select id="la-bank"><option>BCA</option><option>Jago</option><option>Seabank</option><option>DANA</option></select>
             </label>
-            <p class="hint">Nomor rekening dikirim lewat WhatsApp setelah pesanan masuk.</p>
+            <p class="hint">Nomor rekening muncul setelah kamu membuat pesan, dan ada di bagian Metode pembayaran.</p>
           </div>
           <div class="pay-cash" id="la-cash-box" hidden>
             <label class="chk"><input type="checkbox" id="la-asyir"> Saya warga Asyir</label>
@@ -154,6 +154,7 @@
     <div class="result" id="result" hidden>
       <h3>Pesanan siap dikirim</h3>
       <pre id="r-text"></pre>
+      <div class="racct" id="r-acct" hidden></div>
       <div class="cta">
         <a class="btn primary" id="r-send" href="https://wa.me/6285219662235">Kirim ke admin 1</a>
         <a class="btn ghost" id="r-send2" href="https://wa.me/201554332398">Kirim ke admin 2</a>
@@ -172,6 +173,13 @@
   <section id="layanan">
     <h2>Layanan kami</h2>
     <div class="grid">
+      <article class="svc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01"/></svg><h3>Tajdid WiFi &amp; Idhofi</h3><a class="wa" href="https://wa.me/6285219662235?text=Halo%20Babeh%20Cell%2C%20saya%20mau%20tanya%20Tajdid%20WiFi%20dan%20Idhofi">Tanya via WhatsApp</a></article>
+      <article class="svc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2"/></svg><h3>Pulsa All Operator</h3><a class="wa" href="https://wa.me/6285219662235?text=Halo%20Babeh%20Cell%2C%20saya%20mau%20tanya%20Pulsa%20All%20Operator">Tanya via WhatsApp</a></article>
+      <article class="svc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16l-1 4zM14 6l3 3"/></svg><h3>Khot Ardi</h3><a class="wa" href="https://wa.me/6285219662235?text=Halo%20Babeh%20Cell%2C%20saya%20mau%20tanya%20Khot%20Ardi">Tanya via WhatsApp</a></article>
+      <article class="svc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v10H4zM4 11h16M8 15h3"/></svg><h3>Pembayaran Rusum</h3><a class="wa" href="https://wa.me/6285219662235?text=Halo%20Babeh%20Cell%2C%20saya%20mau%20tanya%20Pembayaran%20Rusum">Tanya via WhatsApp</a></article>
+      <article class="svc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"/></svg><h3>Pembayaran Syahadah</h3><a class="wa" href="https://wa.me/6285219662235?text=Halo%20Babeh%20Cell%2C%20saya%20mau%20tanya%20Pembayaran%20Syahadah">Tanya via WhatsApp</a></article>
+      <article class="svc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v11H3zM3 8l3-4h12l3 4M16 14h2"/></svg><h3>Fawry Pay</h3><a class="wa" href="https://wa.me/6285219662235?text=Halo%20Babeh%20Cell%2C%20saya%20mau%20tanya%20Fawry%20Pay">Tanya via WhatsApp</a></article>
+      <article class="svc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v10M9.5 9.5h4a1.7 1.7 0 0 1 0 3.5h-3a1.7 1.7 0 0 0 0 3.5h4"/></svg><h3>Vodafone Cash</h3><a class="wa" href="https://wa.me/6285219662235?text=Halo%20Babeh%20Cell%2C%20saya%20mau%20tanya%20Vodafone%20Cash">Tanya via WhatsApp</a></article>
     </div>
   </section>
 
@@ -181,7 +189,7 @@
     <div id="calc-on" hidden>
       <div class="row2">
         <label class="fld">Layanan
-          <select id="k-svc"><option>Fawry Pay</option></select>
+          <select id="k-svc"><option>Fawry Pay</option><option>Vodafone Cash</option></select>
         </label>
         <label class="fld">Jumlah (EGP)<input id="k-egp" inputmode="decimal" placeholder="Contoh: 500"></label>
       </div>
@@ -194,12 +202,10 @@
     </div>
   </section>
 
-  <section class="card">
+  <section class="card" id="bayar">
     <h2>Metode pembayaran</h2>
-    <ul class="methods">
-      <li><b>Transfer Bank BCA</b></li>
-      <li><b>Cash</b><span>khusus daerah Asyir</span></li>
-    </ul>
+    <p class="sub">Transfer ke salah satu rekening berikut. Cash tersedia khusus daerah Asyir.</p>
+    <div class="accts" id="accts"></div>
   </section>
 
   <section class="card help">
@@ -238,6 +244,7 @@
 </section>
 <script src="hero.js"></script>
 <script src="prices.js"></script>
+<script src="pay.js"></script>
 <script src="order.js"></script>
 <script src="admin.js"></script>
 <script src="assistant.js"></script>

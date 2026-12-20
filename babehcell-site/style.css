@@ -145,3 +145,14 @@ footer{text-align:center;color:var(--muted);padding:24px 16px 40px;border-top:1p
 .ptable button:hover{border-color:var(--ink)} .ptable button:active{transform:scale(.97)}
 .ptable b{font:800 18px var(--display)}
 .ptable span{color:var(--muted);font-size:13px}
+
+/* ---------- rekening ---------- */
+.accts{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin-top:8px}
+.acct{background:rgba(8,10,13,.55);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.acct .bk{font:800 13px var(--display);letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+.acct .no{font:800 22px var(--display);letter-spacing:.01em;word-break:break-all}
+.acct .nm{font-size:13px;color:var(--muted)}
+.acct button{align-self:flex-start;margin-top:6px;background:transparent;border:1.5px solid var(--line);color:var(--ink);border-radius:10px;padding:6px 12px;font:700 13px var(--body);cursor:pointer}
+.acct button:hover{border-color:var(--ink)}
+.racct{border:1px dashed var(--line);border-radius:12px;padding:10px 12px;font-size:14px;display:flex;flex-direction:column;gap:2px}
+.racct b{font:800 17px var(--display)}
