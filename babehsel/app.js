@@ -32,7 +32,7 @@
   var mode = 'loading'; // loading | db | local
   var TAB = 'ringkasan';
   var F = { period: 'month', q: '', status: 'all', prod: 'all' };
-  var DEFAULT_PRODUCTS = ['Pulsa', 'Tajrid WiFi', 'Idofi WiFi', 'Fauripay'];
+  var DEFAULT_PRODUCTS = ['Pulsa', 'Tajdid WiFi', 'Idhofi', 'Khot Ardi', 'Pembayaran Rusum', 'Pembayaran Syahadah', 'Fawry Pay', 'Vodafone Cash'];
 
   var LS = 'babehsel-v1';
   function loadLocal() {
@@ -228,6 +228,8 @@
     $('s-kurs').value = s ? (s.kurs || '') : (S.kurs || '');
     $('s-paid').value = '';
     $('s-note').value = s ? (s.note || '') : '';
+    $('s-status').value = s ? (s.status || 'selesai') : 'selesai';
+    $('s-repeat').value = s && s.repeat ? s.repeat : '';
     renderChips(); syncSaleForm(); openDlg('dlg-sale');
     setTimeout(function () { (s ? $('s-price') : $('s-customer')).focus(); }, 50);
   }
@@ -243,7 +245,9 @@
       product: $('s-product').value.trim(),
       note: $('s-note').value.trim(),
       cur: cur, price: price, modal: num($('s-modal').value),
-      kurs: cur === 'IDR' ? (num($('s-kurs').value) || num(S.kurs) || 0) : 0
+      kurs: cur === 'IDR' ? (num($('s-kurs').value) || num(S.kurs) || 0) : 0,
+      status: $('s-status').value || 'selesai',
+      repeat: Math.max(0, Math.round(num($('s-repeat').value)))
     };
     if (editSale) { rec.id = editSale.id; rec.payments = editSale.payments || []; }
     else {
@@ -412,10 +416,14 @@
       : '<span class="chip belum">Belum bayar</span>';
     var pr = p == null ? '<span class="muted">untung: isi kurs</span>'
       : '<span class="' + (p < 0 ? 'neg' : 'pos') + '" style="font-size:13px;font-weight:600">Untung ' + esc(fEGP(p)) + '</span>';
+    var os = s.status || 'selesai';
+    var ordChip = os === 'selesai' ? '' : '<span class="chip o-' + os + '">Order ' + os + '</span>';
+    var nextBtn = os === 'diterima' ? '<button class="mini" data-act="advance" data-id="' + esc(s.id) + '">Mulai proses</button>'
+      : os === 'diproses' ? '<button class="mini" data-act="advance" data-id="' + esc(s.id) + '">Tandai selesai</button>' : '';
     return '<div class="row st-' + st + '"><div class="head"><div><div class="who">' + esc(s.customer) + '</div>' +
       '<div class="meta">' + esc(fDate(s.date)) + ' | ' + esc(s.product || '-') + (s.note ? ' | ' + esc(s.note) : '') + '</div></div>' +
       '<div class="amt">' + esc(fmt(s.cur, num(s.price))) + '<small>modal ' + esc(fEGP(num(s.modal))) + '</small></div></div>' +
-      '<div class="foot">' + chip + pr + '<span style="flex:1"></span>' +
+      '<div class="foot">' + chip + ordChip + pr + '<span style="flex:1"></span>' + nextBtn +
       (st !== 'lunas' ? '<button class="mini pri" data-act="pay" data-id="' + esc(s.id) + '">Terima bayar</button>' : '') +
       '<button class="mini" data-act="edit" data-id="' + esc(s.id) + '">Edit</button>' +
       '<button class="mini del" data-act="del-sale" data-id="' + esc(s.id) + '">Hapus</button></div></div>';
@@ -440,6 +448,49 @@
       : '<div class="empty">' + (S.sales.length ? 'Tidak ada yang cocok.' : 'Belum ada penjualan. Tekan tombol <b>+ Jual</b> buat mulai nyatet.') + '</div>';
   }
 
+  function parseD(d) { var p = String(d || today()).split('-'); return new Date(+p[0], +p[1] - 1, +p[2], 12); }
+  function addDays(d, n) { var x = parseD(d); x.setDate(x.getDate() + n); return x.getFullYear() + '-' + pad(x.getMonth() + 1) + '-' + pad(x.getDate()); }
+  function diffDays(a, b) { return Math.round((parseD(b) - parseD(a)) / 86400000); }
+  function dueList() {
+    var latest = {}, t = today();
+    S.sales.forEach(function (s) {
+      if (num(s.repeat) > 0) {
+        var k = (s.customer || '').trim().toLowerCase() + '|' + (s.product || '').trim().toLowerCase();
+        if (!latest[k] || (s.date || '') > (latest[k].date || '')) latest[k] = s;
+      }
+    });
+    return Object.keys(latest).map(function (k) {
+      var s = latest[k], due = addDays(s.date, num(s.repeat));
+      return { s: s, due: due, left: diffDays(t, due) };
+    }).filter(function (x) { return x.left <= 7; }).sort(function (a, b) { return a.left - b.left; });
+  }
+  function dueHtml() {
+    var list = dueList();
+    var h = '<div class="section" style="margin-top:14px"><h2>Jatuh tempo langganan</h2>';
+    if (!list.length) return h + '<div class="empty">Belum ada langganan yang jatuh tempo dalam 7 hari. Isi kolom "Ulangi tiap (hari)" saat catat penjualan WiFi atau layanan berulang.</div></div>';
+    list.forEach(function (x) {
+      var cls = x.left < 0 ? 'belum' : x.left === 0 ? 'sebagian' : 'sebagian';
+      var lbl = x.left < 0 ? 'Terlambat ' + (-x.left) + ' hari' : x.left === 0 ? 'Jatuh tempo hari ini' : x.left + ' hari lagi';
+      h += '<div class="row st-' + (x.left < 0 ? 'belum' : 'sebagian') + '"><div class="head"><div><div class="who">' + esc(x.s.customer) + '</div>' +
+        '<div class="meta">' + esc(x.s.product || '-') + ' | tiap ' + num(x.s.repeat) + ' hari | tempo ' + esc(fDate(x.due)) + '</div></div>' +
+        '<div class="amt"><span class="chip ' + cls + '">' + esc(lbl) + '</span></div></div>' +
+        '<div class="foot"><span style="flex:1"></span><button class="mini" data-act="due-remind" data-id="' + esc(x.s.id) + '">Salin pengingat</button>' +
+        '<button class="mini pri" data-act="renew" data-id="' + esc(x.s.id) + '">Perpanjang</button></div></div>';
+    });
+    return h + '</div>';
+  }
+  function dueText(s) {
+    var due = addDays(s.date, num(s.repeat));
+    return 'Halo kak ' + s.customer + ', layanan ' + (s.product || 'langganan') + ' kakak jatuh tempo pada ' + fDate(due) + '. Mau diperpanjang? Kabari Babeh Cell ya. Terima kasih!';
+  }
+  function openRenew(s) {
+    openSale(null);
+    $('s-customer').value = s.customer; $('s-product').value = s.product || '';
+    $('s-price').value = s.price; $('s-cur').value = s.cur; $('s-modal').value = s.modal;
+    $('s-kurs').value = s.kurs || S.kurs || ''; $('s-repeat').value = s.repeat || '';
+    $('s-status').value = 'selesai'; syncSaleForm();
+  }
+
   function renderTagihan() {
     var groups = {};
     S.sales.forEach(function (s) {
@@ -448,7 +499,8 @@
       (groups[key] = groups[key] || []).push(s);
     });
     var names = Object.keys(groups);
-    if (!names.length) { $('t-body').innerHTML = '<div class="empty">Mantap, semua pelanggan sudah lunas.</div>'; return; }
+    var dueBlock = dueHtml();
+    if (!names.length) { $('t-body').innerHTML = dueBlock + '<div class="section"><h2>Tagihan belum lunas</h2><div class="empty">Mantap, semua pelanggan sudah lunas.</div></div>'; return; }
     var rows = names.map(function (n) {
       var it = groups[n], t = { IDR: 0, EGP: 0 };
       it.forEach(function (s) { t[s.cur] += remOf(s); });
@@ -464,7 +516,7 @@
       });
       h += '</div><div class="foot"><button class="mini" data-act="remind" data-name="' + esc(g.n) + '">Salin pesan tagih</button></div></div>';
     });
-    $('t-body').innerHTML = h;
+    $('t-body').innerHTML = dueBlock + '<div class="section"><h2>Tagihan belum lunas</h2>' + h + '</div>';
   }
 
   function simpleRow(title, meta, amt, delAct, id) {
@@ -589,6 +641,12 @@
     var b = e.target.closest('[data-act]'); if (!b) return;
     var act = b.dataset.act, id = b.dataset.id;
     if (act === 'pay') { var s = findSale(id); if (s) openPay(s); }
+    else if (act === 'advance') {
+      var a1 = findSale(id);
+      if (a1) { var n1 = Object.assign({}, a1); n1.status = (a1.status || 'selesai') === 'diterima' ? 'diproses' : 'selesai'; put('sales', n1).then(function (ok) { if (ok) toast('Status: ' + n1.status); }); }
+    }
+    else if (act === 'due-remind') { var d1 = findSale(id); if (d1) showText('Pengingat: ' + d1.customer, dueText(d1)); }
+    else if (act === 'renew') { var d2 = findSale(id); if (d2) openRenew(d2); }
     else if (act === 'edit') { var s2 = findSale(id); if (s2) openSale(s2); }
     else if (act === 'del-sale') ask('Hapus penjualan?', 'Penjualan dan semua pembayarannya ikut terhapus.', function () { del('sales', id); });
     else if (act === 'del-conv') ask('Hapus pencairan?', 'Kas rupiah dan pound akan ikut berubah.', function () { del('convs', id); });

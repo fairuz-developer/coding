@@ -85,6 +85,14 @@
       <div class="inline"><input id="s-paid" type="number" inputmode="decimal" step="any" min="0" placeholder="0"><button type="button" class="ghost" id="s-lunas">Lunas</button></div>
     </label>
     <label>Catatan (opsional)<input id="s-note" placeholder="Nomor HP, paket, dsb."></label>
+    <div class="grid2">
+      <label>Status order
+        <select id="s-status"><option value="diterima">Diterima</option><option value="diproses">Diproses</option><option value="selesai" selected>Selesai</option></select>
+      </label>
+      <label>Ulangi tiap (hari)
+        <input id="s-repeat" type="number" inputmode="numeric" min="0" step="1" placeholder="Misal 30 untuk WiFi">
+      </label>
+    </div>
     <div class="preview" id="s-preview"></div>
     <div class="actions">
       <button type="button" class="ghost" data-close>Batal</button>

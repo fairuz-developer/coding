@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Babeh Cell</title>
-<meta name="claude:search" content="Halaman toko Babeh Cell, layanan kebutuhan digital: pulsa semua operator, Tajdid WiFi dan Idhofi, Fawry Pay, Vodafone Cash, pembayaran Rusum dan Syahadah. Ada animasi pixel art pahlawan yang mengayun di malam hari, tombol pesan lewat WhatsApp, dan info metode pembayaran. Tampilan gelap bernuansa hijau dan emas.">
+<meta name="claude:search" content="Halaman toko Babeh Cell, layanan kebutuhan digital: pulsa semua operator, Tajdid WiFi dan Idhofi, Fawry Pay, Vodafone Cash, pembayaran Rusum dan Syahadah. Ada form pesan pulsa dan WiFi yang membuat pesan WhatsApp otomatis, kalkulator kurs, dan animasi pixel pahlawan berjubah di malam hari. Tampilan gelap bernuansa merah dan biru.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,13 +11,15 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div class="glow g1"></div><div class="glow g2"></div>
+
 <header class="hero">
-  <canvas id="stage" width="160" height="44" aria-label="Animasi pixel pahlawan Babeh Cell mengayun di antara gedung"></canvas>
+  <canvas id="stage" width="160" height="44" aria-label="Animasi pixel pahlawan berjubah Babeh Cell mengayun di antara gedung"></canvas>
   <div class="hero-text">
     <h1 class="logo" aria-label="Babeh Cell"><span aria-hidden="true">B</span><span aria-hidden="true">A</span><span aria-hidden="true">B</span><span aria-hidden="true">E</span><span aria-hidden="true">H</span><span class="gap" aria-hidden="true"></span><span aria-hidden="true">C</span><span aria-hidden="true">E</span><span aria-hidden="true">L</span><span aria-hidden="true">L</span></h1>
     <p class="lead">Pahlawan mendesak Babeh Cell membantu melayani kebutuhan digital anda</p>
     <div class="cta">
-      <a class="btn gold" href="https://wa.me/6285219662235?text=Halo%20Babeh%20Cell%2C%20saya%20mau%20order">Order di WhatsApp</a>
+      <a class="btn primary" href="#pesan">Pesan sekarang</a>
       <a class="btn ghost" href="#layanan">Lihat layanan</a>
     </div>
   </div>
@@ -26,48 +28,142 @@
 <div class="ticker" aria-hidden="true"><div class="track"><span>BABEH CELL</span><span>KEBUTUHAN DIGITAL</span><span>PULSA</span><span>WIFI</span><span>FAWRY PAY</span><span>VODAFONE CASH</span><span>BABEH CELL</span><span>KEBUTUHAN DIGITAL</span><span>PULSA</span><span>WIFI</span><span>FAWRY PAY</span><span>VODAFONE CASH</span></div></div>
 
 <main>
-  <section id="layanan">
-    <h2>Layanan kami</h2>
-    <div class="grid">
-    <article class="svc">
-      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01"/></svg>
-      <h3>Tajdid WiFi &amp; Idhofi</h3>
-      <a class="wa" href="https://wa.me/6285219662235?text=Halo%20Babeh%20Cell%2C%20saya%20mau%20order%20Tajdid%20WiFi%20dan%20Idhofi">Pesan via WhatsApp</a>
-    </article>
-    <article class="svc">
-      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2"/></svg>
-      <h3>Pulsa All Operator</h3>
-      <a class="wa" href="https://wa.me/6285219662235?text=Halo%20Babeh%20Cell%2C%20saya%20mau%20order%20Pulsa%20All%20Operator">Pesan via WhatsApp</a>
-    </article>
-    <article class="svc">
-      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16l-1 4zM14 6l3 3"/></svg>
-      <h3>Khot Ardi</h3>
-      <a class="wa" href="https://wa.me/6285219662235?text=Halo%20Babeh%20Cell%2C%20saya%20mau%20order%20Khot%20Ardi">Pesan via WhatsApp</a>
-    </article>
-    <article class="svc">
-      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v10H4zM4 11h16M8 15h3"/></svg>
-      <h3>Pembayaran Rusum</h3>
-      <a class="wa" href="https://wa.me/6285219662235?text=Halo%20Babeh%20Cell%2C%20saya%20mau%20order%20Pembayaran%20Rusum">Pesan via WhatsApp</a>
-    </article>
-    <article class="svc">
-      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"/></svg>
-      <h3>Pembayaran Syahadah</h3>
-      <a class="wa" href="https://wa.me/6285219662235?text=Halo%20Babeh%20Cell%2C%20saya%20mau%20order%20Pembayaran%20Syahadah">Pesan via WhatsApp</a>
-    </article>
-    <article class="svc">
-      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v11H3zM3 8l3-4h12l3 4M16 14h2"/></svg>
-      <h3>Fawry Pay</h3>
-      <a class="wa" href="https://wa.me/6285219662235?text=Halo%20Babeh%20Cell%2C%20saya%20mau%20order%20Fawry%20Pay">Pesan via WhatsApp</a>
-    </article>
-    <article class="svc">
-      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v10M9.5 9.5h4a1.7 1.7 0 0 1 0 3.5h-3a1.7 1.7 0 0 0 0 3.5h4"/></svg>
-      <h3>Vodafone Cash</h3>
-      <a class="wa" href="https://wa.me/6285219662235?text=Halo%20Babeh%20Cell%2C%20saya%20mau%20order%20Vodafone%20Cash">Pesan via WhatsApp</a>
-    </article>
+  <section id="pesan" class="card order">
+    <h2>Pesan sekarang</h2>
+    <p class="sub">Isi data, lalu kirim lewat WhatsApp. Pesanan langsung terisi otomatis.</p>
+    <div class="tabs" role="tablist" id="otabs">
+      <button role="tab" id="tab-pulsa" data-t="pulsa" aria-selected="true">Pulsa</button>
+      <button role="tab" id="tab-wifi" data-t="wifi" aria-selected="false">WiFi</button>
+      <button role="tab" id="tab-lain" data-t="lain" aria-selected="false">Layanan lain</button>
+    </div>
+
+    <form id="f-pulsa" class="form" data-kind="pulsa" novalidate>
+      <label class="fld">Nama<input id="pu-nama" autocomplete="name" placeholder="Nama lengkap"></label>
+      <label class="fld">Nomor tujuan yang mau diisi<input id="pu-nomor" inputmode="tel" autocomplete="tel" placeholder="08xx xxxx xxxx"></label>
+      <label class="fld">Nominal pulsa<input id="pu-nominal" inputmode="numeric" placeholder="Contoh: 50000"></label>
+        <fieldset class="pay-f">
+          <legend>Metode pembayaran</legend>
+          <div class="seg">
+            <input type="radio" name="pu-pay" id="pu-pay-tf" value="tf" checked><label for="pu-pay-tf">Transfer</label>
+            <input type="radio" name="pu-pay" id="pu-pay-cash" value="cash"><label for="pu-pay-cash">Cash</label>
+          </div>
+          <div class="pay-tf" id="pu-tf-box">
+            <label class="fld">Bank
+              <select id="pu-bank"><option>BCA</option><option>Jago</option></select>
+            </label>
+            <p class="hint">Nomor rekening dikirim lewat WhatsApp setelah pesanan masuk.</p>
+          </div>
+          <div class="pay-cash" id="pu-cash-box" hidden>
+            <label class="chk"><input type="checkbox" id="pu-asyir"> Saya warga Asyir</label>
+            <p class="hint">Pembayaran cash khusus warga daerah Asyir.</p>
+          </div>
+        </fieldset>
+      <p class="err" id="pu-err" role="alert" hidden></p>
+      <button class="btn primary wide" type="submit">Buat pesan</button>
+    </form>
+
+    <form id="f-wifi" class="form" data-kind="wifi" hidden novalidate>
+      <label class="fld">Nama<input id="wi-nama" autocomplete="name" placeholder="Nama lengkap"></label>
+      <label class="fld">Nomor WiFi<input id="wi-nomor" inputmode="tel" placeholder="Nomor WiFi kamu"></label>
+      <div class="fld">Mau isi berapa GB
+        <div class="gbs" id="gbs">
+          <button type="button" data-gb="10">10 GB</button><button type="button" data-gb="20">20 GB</button>
+          <button type="button" data-gb="50">50 GB</button><button type="button" data-gb="100">100 GB</button>
+        </div>
+        <input id="wi-gb" inputmode="numeric" placeholder="Atau ketik jumlah GB">
+      </div>
+        <fieldset class="pay-f">
+          <legend>Metode pembayaran</legend>
+          <div class="seg">
+            <input type="radio" name="wi-pay" id="wi-pay-tf" value="tf" checked><label for="wi-pay-tf">Transfer</label>
+            <input type="radio" name="wi-pay" id="wi-pay-cash" value="cash"><label for="wi-pay-cash">Cash</label>
+          </div>
+          <div class="pay-tf" id="wi-tf-box">
+            <label class="fld">Bank
+              <select id="wi-bank"><option>BCA</option><option>Jago</option></select>
+            </label>
+            <p class="hint">Nomor rekening dikirim lewat WhatsApp setelah pesanan masuk.</p>
+          </div>
+          <div class="pay-cash" id="wi-cash-box" hidden>
+            <label class="chk"><input type="checkbox" id="wi-asyir"> Saya warga Asyir</label>
+            <p class="hint">Pembayaran cash khusus warga daerah Asyir.</p>
+          </div>
+        </fieldset>
+      <p class="err" id="wi-err" role="alert" hidden></p>
+      <button class="btn primary wide" type="submit">Buat pesan</button>
+    </form>
+
+    <form id="f-lain" class="form" data-kind="lain" hidden novalidate>
+      <label class="fld">Nama<input id="la-nama" autocomplete="name" placeholder="Nama lengkap"></label>
+      <label class="fld">Layanan
+        <select id="la-layanan"><option>Fawry Pay</option><option>Vodafone Cash</option><option>Khot Ardi</option><option>Pembayaran Rusum</option><option>Pembayaran Syahadah</option></select>
+      </label>
+      <label class="fld">Keterangan (nomor, jumlah, atau detail)<input id="la-ket" placeholder="Tulis detail pesanan"></label>
+        <fieldset class="pay-f">
+          <legend>Metode pembayaran</legend>
+          <div class="seg">
+            <input type="radio" name="la-pay" id="la-pay-tf" value="tf" checked><label for="la-pay-tf">Transfer</label>
+            <input type="radio" name="la-pay" id="la-pay-cash" value="cash"><label for="la-pay-cash">Cash</label>
+          </div>
+          <div class="pay-tf" id="la-tf-box">
+            <label class="fld">Bank
+              <select id="la-bank"><option>BCA</option><option>Jago</option></select>
+            </label>
+            <p class="hint">Nomor rekening dikirim lewat WhatsApp setelah pesanan masuk.</p>
+          </div>
+          <div class="pay-cash" id="la-cash-box" hidden>
+            <label class="chk"><input type="checkbox" id="la-asyir"> Saya warga Asyir</label>
+            <p class="hint">Pembayaran cash khusus warga daerah Asyir.</p>
+          </div>
+        </fieldset>
+      <p class="err" id="la-err" role="alert" hidden></p>
+      <button class="btn primary wide" type="submit">Buat pesan</button>
+    </form>
+
+    <div class="result" id="result" hidden>
+      <h3>Pesanan siap dikirim</h3>
+      <pre id="r-text"></pre>
+      <div class="cta">
+        <a class="btn primary" id="r-send" href="https://wa.me/6285219662235">Kirim lewat WhatsApp</a>
+        <button class="btn ghost" id="r-copy" type="button">Salin pesan</button>
+        <button class="btn ghost" id="r-edit" type="button">Ubah data</button>
+      </div>
     </div>
   </section>
 
-  <section class="pay">
+  <section id="layanan">
+    <h2>Layanan kami</h2>
+    <div class="grid">
+      <article class="svc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01"/></svg><h3>Tajdid WiFi &amp; Idhofi</h3><a class="wa" href="https://wa.me/6285219662235?text=Halo%20Babeh%20Cell%2C%20saya%20mau%20tanya%20Tajdid%20WiFi%20dan%20Idhofi">Tanya via WhatsApp</a></article>
+      <article class="svc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2"/></svg><h3>Pulsa All Operator</h3><a class="wa" href="https://wa.me/6285219662235?text=Halo%20Babeh%20Cell%2C%20saya%20mau%20tanya%20Pulsa%20All%20Operator">Tanya via WhatsApp</a></article>
+      <article class="svc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16l-1 4zM14 6l3 3"/></svg><h3>Khot Ardi</h3><a class="wa" href="https://wa.me/6285219662235?text=Halo%20Babeh%20Cell%2C%20saya%20mau%20tanya%20Khot%20Ardi">Tanya via WhatsApp</a></article>
+      <article class="svc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v10H4zM4 11h16M8 15h3"/></svg><h3>Pembayaran Rusum</h3><a class="wa" href="https://wa.me/6285219662235?text=Halo%20Babeh%20Cell%2C%20saya%20mau%20tanya%20Pembayaran%20Rusum">Tanya via WhatsApp</a></article>
+      <article class="svc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"/></svg><h3>Pembayaran Syahadah</h3><a class="wa" href="https://wa.me/6285219662235?text=Halo%20Babeh%20Cell%2C%20saya%20mau%20tanya%20Pembayaran%20Syahadah">Tanya via WhatsApp</a></article>
+      <article class="svc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v11H3zM3 8l3-4h12l3 4M16 14h2"/></svg><h3>Fawry Pay</h3><a class="wa" href="https://wa.me/6285219662235?text=Halo%20Babeh%20Cell%2C%20saya%20mau%20tanya%20Fawry%20Pay">Tanya via WhatsApp</a></article>
+      <article class="svc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v10M9.5 9.5h4a1.7 1.7 0 0 1 0 3.5h-3a1.7 1.7 0 0 0 0 3.5h4"/></svg><h3>Vodafone Cash</h3><a class="wa" href="https://wa.me/6285219662235?text=Halo%20Babeh%20Cell%2C%20saya%20mau%20tanya%20Vodafone%20Cash">Tanya via WhatsApp</a></article>
+    </div>
+  </section>
+
+  <section class="card calc" id="kalkulator">
+    <h2>Kalkulator kurs</h2>
+    <p class="sub">Hitung total rupiah untuk isi saldo pound.</p>
+    <div id="calc-on" hidden>
+      <div class="row2">
+        <label class="fld">Layanan
+          <select id="k-svc"><option>Fawry Pay</option><option>Vodafone Cash</option></select>
+        </label>
+        <label class="fld">Jumlah (EGP)<input id="k-egp" inputmode="decimal" placeholder="Contoh: 500"></label>
+      </div>
+      <div class="total"><span>Total yang dibayar</span><b id="k-total">Rp 0</b><small id="k-detail"></small></div>
+      <a class="btn primary wide" id="k-order" href="https://wa.me/6285219662235">Pesan jumlah ini</a>
+    </div>
+    <div id="calc-off">
+      <p class="hint">Kurs hari ini berubah-ubah. Tanya langsung ke admin untuk kurs terbaru.</p>
+      <a class="btn ghost" href="https://wa.me/6285219662235?text=Halo%20Babeh%20Cell%2C%20kurs%20hari%20ini%20berapa%3F">Tanya kurs hari ini</a>
+    </div>
+  </section>
+
+  <section class="card">
     <h2>Metode pembayaran</h2>
     <ul class="methods">
       <li><b>Transfer Bank BCA</b></li>
@@ -76,24 +172,27 @@
     </ul>
   </section>
 
-  <section class="help">
+  <section class="card help">
     <div>
       <h2>Slow respon? Call aja!</h2>
-      <p>Nomor WhatsApp dan telepon: <b>+62 852-1966-2235</b></p>
+      <p class="sub">WhatsApp dan telepon: <b>+62 852-1966-2235</b></p>
     </div>
-    <a class="btn gold" href="https://wa.me/6285219662235?text=Halo%20Babeh%20Cell%2C%20saya%20mau%20tanya">Chat sekarang</a>
+    <a class="btn primary" href="https://wa.me/6285219662235?text=Halo%20Babeh%20Cell%2C%20saya%20mau%20tanya">Chat sekarang</a>
   </section>
 
-  <section class="group">
+  <section class="card help">
     <div>
       <h2>Join grup kami</h2>
-      <p>Mau update info layanan dan promo Babeh Cell? Yuk, gabung grup kami!</p>
+      <p class="sub">Mau update info layanan dan promo Babeh Cell? Yuk, gabung grup kami!</p>
     </div>
     <a class="btn ghost" href="https://chat.whatsapp.com/H4rhh8KTTG9HfQmtvax6r5?s=cl&p=a&mlu=4&ilr=4">Gabung grup WhatsApp</a>
   </section>
 </main>
 
 <footer>Kebutuhan digital? Babeh Cell solusinya!</footer>
+<script src="config.js"></script>
 <script src="hero.js"></script>
+<script src="order.js"></script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>

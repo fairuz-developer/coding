@@ -162,3 +162,6 @@ textarea{resize:vertical}
 .cust .it{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;padding:5px 0}
 
 @media (prefers-reduced-motion:reduce){.row,.sheet{animation:none}*{transition:none!important}}
+
+.chip.o-diterima{background:var(--warn-soft);color:var(--warn)}
+.chip.o-diproses{background:var(--brand-soft);color:var(--brand)}
