@@ -1,0 +1,60 @@
+/* Babeh Cell: malam kota pixel, hijau + emas. Layout: hero penuh, ticker, kartu layanan. */
+:root{
+  --bg:#07151c; --panel:#0e2430; --line:#1d3b4a; --ink:#eaf5f1; --muted:#93aaa3;
+  --green:#17b890; --gold:#f5c842; --gold-ink:#2a1d00;
+  --display:"Sora","Plus Jakarta Sans",system-ui,sans-serif;
+  --body:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--body);-webkit-text-size-adjust:100%}
+h1,h2,h3,p{margin:0;text-wrap:balance}
+a{color:inherit}
+.hero{max-width:960px;margin:0 auto;padding:16px 16px 0}
+#stage{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:18px;border:1px solid var(--line)}
+.hero-text{padding:26px 4px 8px;text-align:left}
+.logo{display:flex;flex-wrap:wrap;gap:0 2px;font:800 clamp(40px,13vw,86px)/1 var(--display);letter-spacing:-.02em;color:var(--gold)}
+.logo span{display:inline-block;animation:wave 2.2s ease-in-out infinite;text-shadow:0 3px 0 #0a1d28,0 0 24px rgba(245,200,66,.25)}
+.logo .gap{width:.3em}
+.logo span:nth-child(1){animation-delay:0s}.logo span:nth-child(2){animation-delay:.08s}.logo span:nth-child(3){animation-delay:.16s}
+.logo span:nth-child(4){animation-delay:.24s}.logo span:nth-child(5){animation-delay:.32s}
+.logo span:nth-child(7){animation-delay:.48s;color:var(--green)}.logo span:nth-child(8){animation-delay:.56s;color:var(--green)}
+.logo span:nth-child(9){animation-delay:.64s;color:var(--green)}.logo span:nth-child(10){animation-delay:.72s;color:var(--green)}
+@keyframes wave{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-.14em)}}
+.lead{margin-top:14px;max-width:34em;font-size:clamp(16px,4.4vw,20px);color:var(--ink)}
+.cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:12px 20px;border-radius:14px;font:700 15px var(--body);text-decoration:none;
+  border:1.5px solid transparent;transition:transform .1s,filter .15s}
+.btn:active{transform:scale(.97)}
+.btn.gold{background:var(--gold);color:var(--gold-ink)}
+.btn.gold:hover{filter:brightness(1.07)}
+.btn.ghost{border-color:var(--line);color:var(--ink)}
+.btn.ghost:hover{border-color:var(--green)}
+a:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+
+.ticker{margin:26px 0 8px;overflow:hidden;border-block:1px solid var(--line);background:var(--panel)}
+.track{display:flex;gap:34px;width:max-content;padding:10px 0;animation:slide 26s linear infinite;font:800 13px var(--display);letter-spacing:.14em;color:var(--green)}
+.track span::after{content:"\2726";margin-left:34px;color:var(--gold)}
+@keyframes slide{to{transform:translateX(-50%)}}
+
+main{max-width:960px;margin:0 auto;padding:10px 16px 40px;display:flex;flex-direction:column;gap:34px}
+h2{font:800 22px var(--display);letter-spacing:-.01em;margin-bottom:14px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+.svc{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px;
+  transition:transform .15s,border-color .15s}
+.svc:hover{transform:translateY(-3px);border-color:var(--green)}
+.svc .ic{width:34px;height:34px;fill:none;stroke:var(--gold);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.svc h3{font:700 17px/1.25 var(--display);flex:1}
+.wa{align-self:flex-start;text-decoration:none;font:700 13px var(--body);color:var(--green);border:1.5px solid var(--green);border-radius:10px;padding:7px 12px}
+.wa:hover{background:var(--green);color:#052218}
+.methods{list-style:none;margin:0;padding:0;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.methods li{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+.methods span{color:var(--muted);font-size:13.5px}
+.help,.group{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--panel);
+  border:1px solid var(--line);border-radius:20px;padding:20px}
+.help{border-color:color-mix(in srgb,var(--gold) 45%,var(--line))}
+.help h2,.group h2{margin-bottom:6px}
+.help p,.group p{color:var(--muted)}
+footer{text-align:center;color:var(--muted);padding:24px 16px 40px;border-top:1px solid var(--line);font-size:14px}
+@media (prefers-reduced-motion:reduce){.logo span,.track{animation:none}}
