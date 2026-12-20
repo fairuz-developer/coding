@@ -4,7 +4,7 @@
   var CFG = {};
   try { CFG = JSON.parse($('cfg').textContent) || {}; } catch (e) { CFG = {}; }
   window.BABEH_CFG = CFG;
-  var WA = CFG.wa || '6285219662235', WA2 = CFG.wa2 || '201554332398';
+  var WA = CFG.wa || '6285219662235';
   var PR = window.BABEH_PRICES || [];
   var priceOf = function (n) { for (var i = 0; i < PR.length; i++) if (PR[i][0] === n) return PR[i]; return null; };
   var fmtStamp = function (iso) {
@@ -136,7 +136,6 @@
     lastText = text;
     $('r-text').textContent = text;
     $('r-send').href = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(text);
-    $('r-send2').href = 'https://wa.me/' + WA2 + '?text=' + encodeURIComponent(text);
     var acct = $('r-acct'), cur = current === 'pulsa' ? 'pu' : current === 'wifi' ? 'wi' : 'la', a = acctFor(cur);
     acct.innerHTML = '';
     if (a) {

@@ -79,7 +79,7 @@
     { k: /rusum|syahadah|khot|ardi/, r: function () {
       return { t: 'Untuk Rusum, Syahadah, dan Khot Ardi, detail dan biayanya dibahas langsung dengan admin ya.', a: [{ label: 'Tanya admin', href: wa('Halo Babeh Cell, saya mau tanya soal Rusum, Syahadah, atau Khot Ardi') }] }; } },
     { k: /respon|lama|telepon|telpon|call|hubungi|admin|kontak|nomor wa|whatsapp|\bwa\b/, r: function () {
-      return { t: 'Kalau respon admin lambat, langsung telepon aja ke admin 1 (+62 852-1966-2235) atau admin 2 (+20 155 433 2398) ya kak.', a: [{ label: 'Chat WhatsApp', href: wa('Halo Babeh Cell, saya mau tanya') }] }; } },
+      return { t: 'Kalau respon admin lambat, langsung telepon aja ke +62 852-1966-2235 ya kak.', a: [{ label: 'Chat WhatsApp', href: wa('Halo Babeh Cell, saya mau tanya') }] }; } },
     { k: /terima kasih|makasih|thanks|thank/, r: function () { return { t: 'Sama-sama kak! Kabari lagi kalau butuh bantuan.' }; } }
   ];
   function priceAnswer(q) {

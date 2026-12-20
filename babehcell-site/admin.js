@@ -32,7 +32,7 @@
         var html = await res.text();
         var re = /(<script id="cfg" type="application\/json">)[\s\S]*?(<\/script>)/;
         if (!/^\s*<!doctype html/i.test(html) || !re.test(html)) throw { code: 'invalid_content' };
-        var next = { kursJt: kurs, fee: fee, updatedAt: new Date().toISOString(), wa: cfg.wa || '6285219662235', wa2: cfg.wa2 || '201554332398' };
+        var next = { kursJt: kurs, fee: fee, updatedAt: new Date().toISOString(), wa: cfg.wa || '6285219662235' };
         var json = JSON.stringify(next).replace(/</g, '\\u003c');
         html = html.replace(re, function (m, a, b) { return a + json + b; });
         await art.publish(html);
