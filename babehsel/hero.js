@@ -5,8 +5,8 @@
   if (!cv) return;
   var ctx = cv.getContext('2d');
   var W = cv.width, H = cv.height;
-  var C = { sky1: '#0b1a24', sky2: '#17394a', far: '#12303f', near: '#0a1d28', win: '#f5c842',
-            teal: '#17b890', tealD: '#0f7a5c', gold: '#f5c842', dark: '#0a1d28', white: '#ffffff', rope: '#d8e6e1' };
+  var C = { sky1: '#07090c', sky2: '#2a323c', far: '#1c232c', near: '#0e1217', win: '#f5c842',
+            teal: '#9aa6b3', tealD: '#5b6673', gold: '#f1f4f8', dark: '#0e1217', white: '#ffffff', rope: '#dfe5ec' };
 
   function rect(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); }
 

@@ -1,12 +1,12 @@
-/* Pahlawan pixel asli Babeh Cell: berjubah merah, baju biru, visor emas. */
+/* Pahlawan pixel asli Babeh Cell: berjubah perak, baju baja, visor terang. */
 (function () {
   'use strict';
   var cv = document.getElementById('stage');
   if (!cv) return;
   var ctx = cv.getContext('2d');
   var W = cv.width, H = cv.height;
-  var C = { sky1: '#070b1f', sky2: '#1d2a7a', far: '#16206b', near: '#0a1038', win: '#ffd34d',
-            suit: '#2f6df0', suitD: '#1c46b5', red: '#e23a3a', redD: '#a82424', gold: '#ffd34d', dark: '#0a1038', white: '#ffffff', rope: '#dfe8ff', helm: '#dfe8ff' };
+  var C = { sky1: '#07090c', sky2: '#2a323c', far: '#1c232c', near: '#0e1217', win: '#f1f4f8',
+            suit: '#8f9ba8', suitD: '#5b6673', red: '#c4ccd6', redD: '#8c97a4', gold: '#f1f4f8', dark: '#0e1217', white: '#ffffff', rope: '#dfe5ec', helm: '#e8edf2' };
 
   function rect(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); }
 
@@ -16,7 +16,7 @@
     var g = b.createLinearGradient(0, 0, 0, H); g.addColorStop(0, C.sky1); g.addColorStop(1, C.sky2);
     b.fillStyle = g; b.fillRect(0, 0, W, H);
     var seed = 11; function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
-    b.fillStyle = '#cfd8ff';
+    b.fillStyle = '#d5dbe3';
     for (var i = 0; i < 24; i++) b.fillRect(Math.floor(rnd() * W), Math.floor(rnd() * 22), 1, 1);
     b.fillStyle = '#ffe9b8'; b.fillRect(W - 24, 5, 6, 6); b.fillStyle = C.sky1; b.fillRect(W - 22, 5, 5, 5);
     function skyline(col, minH, maxH, wMin, wMax, lit) {
@@ -24,7 +24,7 @@
       while (x < W) {
         var w = wMin + Math.floor(rnd() * (wMax - wMin)), h = minH + Math.floor(rnd() * (maxH - minH));
         b.fillStyle = col; b.fillRect(x, H - h, w, h);
-        if (lit) for (var wy = H - h + 2; wy < H - 2; wy += 3) for (var wx = x + 1; wx < x + w - 1; wx += 3) if (rnd() > 0.72) { b.fillStyle = rnd() > 0.7 ? '#ff6b6b' : C.win; b.fillRect(wx, wy, 1, 1); }
+        if (lit) for (var wy = H - h + 2; wy < H - 2; wy += 3) for (var wx = x + 1; wx < x + w - 1; wx += 3) if (rnd() > 0.72) { b.fillStyle = rnd() > 0.7 ? '#9fb3c8' : C.win; b.fillRect(wx, wy, 1, 1); }
         x += w;
       }
     }
