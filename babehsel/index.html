@@ -61,10 +61,13 @@
     <div class="qgroup"><span class="qlabel">Kartu</span><div class="chips" id="q-sims"></div></div>
     <label>Nomor<input id="q-phone" inputmode="tel" placeholder="Nomor tujuan"></label>
     <div class="qgroup"><span class="qlabel">Layanan</span><div class="chips" id="q-svcs"></div></div>
+    <div class="qgroup"><span class="qlabel">Pelanggan bayar pakai</span>
+      <div class="tog" id="q-cur"><button type="button" data-v="IDR" class="on">Rupiah</button><button type="button" data-v="EGP">Pound</button></div></div>
     <div class="grid2">
-      <label>Dibayar pelanggan (Rp)<input id="q-price" type="number" inputmode="decimal" step="any" min="0" placeholder="Contoh: 50000" required></label>
-      <label>Modal (EGP, opsional)<input id="q-modal" type="number" inputmode="decimal" step="any" min="0" placeholder="Kosong = ikut kurs"></label>
+      <label>Nominal pulsa (EGP)<input id="q-modal" inputmode="decimal" placeholder="Contoh: 150"></label>
+      <label><span id="q-price-label">Dibayar pelanggan (Rp)</span><input id="q-price" inputmode="decimal" placeholder="Contoh: 85k" autocomplete="off"></label>
     </div>
+    <p class="hint" id="q-parsed"></p>
     <div class="grid2">
       <div class="qgroup"><span class="qlabel">Pembayaran</span>
         <div class="tog" id="q-method"><button type="button" data-v="tf" class="on">Transfer</button><button type="button" data-v="cash">Cash</button></div></div>

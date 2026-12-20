@@ -264,21 +264,42 @@
 
   /* ---------- catat cepat ---------- */
   var SIMS = ['WE', 'Vodafone', 'Etisalat', 'Orange'];
-  var Q = { sim: '', svc: '', method: 'tf', paid: true };
+  var Q = { sim: '', svc: '', method: 'tf', paid: true, cur: 'IDR' };
   function chipRow(el, items, key) {
     el.innerHTML = items.map(function (x) { return '<button type="button" data-v="' + esc(x) + '" class="' + (Q[key] === x ? 'on' : '') + '">' + esc(x) + '</button>'; }).join('');
   }
+  function parseMoney(str, cur) {
+    var s = String(str || '').toLowerCase().replace(/\s+/g, '').replace(/^rp\.?/, '');
+    if (!s) return 0;
+    var m = s.match(/^([\d.,]+)(k|rb|ribu|jt|juta)?$/);
+    if (!m) return NaN;
+    var n = m[1], mult = !m[2] ? 1 : (m[2] === 'jt' || m[2] === 'juta') ? 1000000 : 1000;
+    if (cur === 'IDR' && !m[2]) n = n.replace(/\./g, '').replace(',', '.');
+    else n = n.replace(',', '.');
+    var v = parseFloat(n) * mult;
+    return isFinite(v) ? v : NaN;
+  }
+  function setQCur(c) {
+    Q.cur = c;
+    document.querySelectorAll('#q-cur button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === c); });
+    $('q-price-label').textContent = c === 'IDR' ? 'Dibayar pelanggan (Rp)' : 'Dibayar pelanggan (EGP)';
+    $('q-price').placeholder = c === 'IDR' ? 'Contoh: 85k' : 'Contoh: 200';
+  }
   function syncQuick() {
-    var price = num($('q-price').value), pv = $('q-preview');
-    if (!price) { pv.textContent = ''; return; }
-    var egp = S.kurs ? price / S.kurs : null;
+    var price = parseMoney($('q-price').value, Q.cur), pv = $('q-preview'), pp = $('q-parsed');
+    pp.textContent = $('q-price').value.trim() && price > 0 ? '= ' + fmt(Q.cur, price) : (isNaN(price) ? 'Angka belum terbaca. Contoh: 85k, 85.000, 1jt' : '');
+    if (!(price > 0)) { pv.textContent = ''; return; }
+    var egp = Q.cur === 'EGP' ? price : (S.kurs ? price / S.kurs : null);
     if (egp == null) { pv.textContent = 'Isi kurs di pojok atas supaya nilai pound terhitung.'; return; }
     var modalIn = $('q-modal').value.trim();
-    var modal = modalIn === '' ? egp : num(modalIn), profit = egp - modal;
-    pv.textContent = fIDR(price) + ' = ' + fEGP(egp) + '  |  ' + (modalIn === '' ? 'Modal ikut kurs, untung 0 (isi modal buat hitung untung)' : 'Untung ' + fEGP(profit));
+    var modal = modalIn === '' ? egp : num(String(modalIn).replace(',', '.')), profit = egp - modal;
+    var eq = S.kurs ? ' (sekitar ' + fIDR(profit * S.kurs) + ')' : '';
+    pv.textContent = (Q.cur === 'IDR' ? fIDR(price) + ' = ' + fEGP(egp) : fEGP(price)) + '  |  ' +
+      (modalIn === '' ? 'Isi nominal pulsa (EGP) supaya untung terhitung' : 'Untung ' + fEGP(profit) + (Q.cur === 'IDR' ? eq : ''));
   }
   function openQuick() {
-    Q = { sim: '', svc: '', method: 'tf', paid: true };
+    Q = { sim: '', svc: '', method: 'tf', paid: true, cur: 'IDR' };
+    setQCur('IDR');
     $('q-name').value = ''; $('q-phone').value = ''; $('q-price').value = ''; $('q-modal').value = '';
     chipRow($('q-sims'), SIMS, 'sim'); chipRow($('q-svcs'), productList(), 'svc');
     document.querySelectorAll('#q-method button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === 'tf'); });
@@ -303,15 +324,16 @@
     document.querySelectorAll('#q-paid button').forEach(function (x) { x.classList.toggle('on', x === b); });
   });
   ['q-price', 'q-modal'].forEach(function (id) { $(id).addEventListener('input', syncQuick); });
+  $('q-cur').addEventListener('click', function (e) { var b = e.target.closest('button[data-v]'); if (b) { setQCur(b.dataset.v); syncQuick(); } });
   async function saveQuick(again) {
-    var name = $('q-name').value.trim(), price = num($('q-price').value);
+    var name = $('q-name').value.trim(), price = parseMoney($('q-price').value, Q.cur);
     if (!name) { toast('Isi nama dulu'); return; }
     if (!Q.svc) { toast('Pilih layanan'); return; }
-    if (price <= 0) { toast('Isi jumlah rupiah'); return; }
+    if (!(price > 0)) { toast('Isi jumlah yang dibayar, contoh 85k'); return; }
     var modalIn = $('q-modal').value.trim();
-    var modal = modalIn === '' ? (S.kurs ? price / S.kurs : 0) : num(modalIn);
-    var rec = { date: today(), customer: name, product: Q.svc, note: '', cur: 'IDR', price: price, modal: Math.round(modal * 100) / 100,
-      kurs: S.kurs || 0, sim: Q.sim, phone: $('q-phone').value.trim(), method: Q.method,
+    var modal = modalIn === '' ? (Q.cur === 'EGP' ? price : (S.kurs ? price / S.kurs : 0)) : num(String(modalIn).replace(',', '.'));
+    var rec = { date: today(), customer: name, product: Q.svc, note: '', cur: Q.cur, price: price, modal: Math.round(modal * 100) / 100,
+      kurs: Q.cur === 'IDR' ? (S.kurs || 0) : 0, sim: Q.sim, phone: $('q-phone').value.trim(), method: Q.method,
       payments: Q.paid ? [{ date: today(), amount: price }] : [], status: 'selesai', repeat: 0 };
     if (await put('sales', rec)) {
       toast('Tersimpan');
