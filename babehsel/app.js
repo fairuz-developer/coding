@@ -35,7 +35,7 @@
   var mode = 'loading'; // loading | db | local
   var TAB = 'ringkasan';
   var F = { period: 'month', q: '', status: 'all', prod: 'all', kl: 'all', kr: 'cur' };
-  var DEFAULT_PRODUCTS = ['Pulsa', 'Shofi', 'Idhofi WiFi', 'Tajdid WiFi', 'Fawry Pay', 'Vodafone Cash', 'Khot Ardi', 'Pembayaran Rusum', 'Pembayaran Syahadah'];
+  var DEFAULT_PRODUCTS = ['Pulsa', 'Idhofi WiFi', 'Tajdid WiFi', 'Fawry Pay', 'Vodafone Cash', 'Khot Ardi', 'Pembayaran Rusum', 'Pembayaran Syahadah'];
 
   var LS = 'babehsel-v1';
   function loadLocal() {
@@ -294,7 +294,7 @@
   var Q = { sim: '', svc: '', method: 'tf', paid: true, cur: 'IDR', priceAuto: true, type: 'pulsa' };
   var qLast = 'pulsa';
   var TYPES = {
-    pulsa: { svcs: ['Pulsa', 'Shofi'], sim: true, other: false, phone: 'Nomor tujuan', buy: 'Nominal pulsa', buyPh: 'Contoh: 150', modal: 'Modal mesin (EGP), isi kalau beda', modalPh: 'Kosong = ikut daftar harga' },
+    pulsa: { svcs: ['Pulsa'], sim: true, other: false, phone: 'Nomor tujuan', buy: 'Nominal pulsa', buyPh: 'Contoh: 150', modal: 'Modal mesin (EGP), isi kalau beda', modalPh: 'Kosong = ikut daftar harga' },
     wifi: { svcs: ['Idhofi WiFi', 'Tajdid WiFi'], sim: false, other: false, phone: 'Nomor WiFi', buy: 'Paket (GB)', buyPh: 'Contoh: 400', modal: 'Modal paket (EGP)', modalPh: 'Contoh: 500' },
     lain: { svcs: ['Fawry Pay', 'Vodafone Cash', 'Khot Ardi', 'Pembayaran Rusum', 'Pembayaran Syahadah'], sim: false, other: true, phone: 'Nomor / keterangan', buy: 'Jumlah yang dibayarkan (EGP)', buyPh: 'Contoh: 500', modal: 'Modal (EGP), isi kalau beda dari jumlah', modalPh: 'Kosong = sama dengan jumlah' }
   };
