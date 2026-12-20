@@ -22,7 +22,7 @@
   </div>
   <label class="kurs-box" for="kurs-input">
     <span>Kurs hari ini</span>
-    <span class="kurs-row">Rp <input id="kurs-input" type="number" inputmode="decimal" step="any" min="0" placeholder="0"> = 1 EGP</span>
+    <span class="kurs-row">Rp 1 jt = <input id="kurs-input" type="number" inputmode="decimal" step="any" min="0" placeholder="2850"> EGP</span>
   </label>
 </header>
 
@@ -51,7 +51,35 @@
   <button data-tab="kas"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h12l-3-3M17 17H5l3 3"/></svg><span>Kas</span></button>
 </nav>
 
-<button id="fab" class="fab" aria-label="Catat penjualan baru"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Jual</span></button>
+<button id="fab" class="fab" aria-label="Catat cepat"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Catat</span></button>
+
+<!-- ========== Dialog: catat cepat ========== -->
+<div class="overlay" id="dlg-quick" hidden>
+  <form class="sheet" id="f-quick" autocomplete="off">
+    <h2>Catat cepat</h2>
+    <label>Nama<input id="q-name" list="dl-customers" placeholder="Nama pelanggan" required></label>
+    <div class="qgroup"><span class="qlabel">Kartu</span><div class="chips" id="q-sims"></div></div>
+    <label>Nomor<input id="q-phone" inputmode="tel" placeholder="Nomor tujuan"></label>
+    <div class="qgroup"><span class="qlabel">Layanan</span><div class="chips" id="q-svcs"></div></div>
+    <div class="grid2">
+      <label>Dibayar pelanggan (Rp)<input id="q-price" type="number" inputmode="decimal" step="any" min="0" placeholder="Contoh: 50000" required></label>
+      <label>Modal (EGP, opsional)<input id="q-modal" type="number" inputmode="decimal" step="any" min="0" placeholder="Kosong = ikut kurs"></label>
+    </div>
+    <div class="grid2">
+      <div class="qgroup"><span class="qlabel">Pembayaran</span>
+        <div class="tog" id="q-method"><button type="button" data-v="tf" class="on">Transfer</button><button type="button" data-v="cash">Cash</button></div></div>
+      <div class="qgroup"><span class="qlabel">Status</span>
+        <div class="tog" id="q-paid"><button type="button" data-v="1" class="on">Sudah dibayar</button><button type="button" data-v="0">Belum</button></div></div>
+    </div>
+    <div class="preview" id="q-preview"></div>
+    <div class="actions">
+      <button type="button" class="ghost" data-close>Batal</button>
+      <button type="button" class="ghost" id="q-full">Form lengkap</button>
+      <button type="button" class="ghost" id="q-again">Simpan &amp; lagi</button>
+      <button type="submit" class="primary">Simpan</button>
+    </div>
+  </form>
+</div>
 
 <!-- ========== Dialog: penjualan ========== -->
 <div class="overlay" id="dlg-sale" hidden>
@@ -77,14 +105,23 @@
       <label>Modal (dalam EGP)
         <input id="s-modal" type="number" inputmode="decimal" step="any" min="0" required>
       </label>
-      <label id="s-kurs-wrap">Kurs (Rp per 1 EGP)
+      <label id="s-kurs-wrap">Kurs (EGP per Rp 1 juta)
         <input id="s-kurs" type="number" inputmode="decimal" step="any" min="0">
       </label>
     </div>
     <label id="s-paid-wrap">Sudah dibayar sekarang
       <div class="inline"><input id="s-paid" type="number" inputmode="decimal" step="any" min="0" placeholder="0"><button type="button" class="ghost" id="s-lunas">Lunas</button></div>
     </label>
-    <label>Catatan (opsional)<input id="s-note" placeholder="Nomor HP, paket, dsb."></label>
+    <div class="grid2">
+      <label>Kartu
+        <select id="s-sim"><option value="">-</option><option>WE</option><option>Vodafone</option><option>Etisalat</option><option>Orange</option></select>
+      </label>
+      <label>Metode bayar
+        <select id="s-method"><option value="">-</option><option value="tf">Transfer</option><option value="cash">Cash</option></select>
+      </label>
+    </div>
+    <label>Nomor<input id="s-phone" inputmode="tel" placeholder="Nomor tujuan"></label>
+    <label>Catatan (opsional)<input id="s-note" placeholder="Paket, keterangan, dsb."></label>
     <div class="grid2">
       <label>Status order
         <select id="s-status"><option value="diterima">Diterima</option><option value="diproses">Diproses</option><option value="selesai" selected>Selesai</option></select>

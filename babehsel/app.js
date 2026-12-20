@@ -27,7 +27,10 @@
 
   /* ---------- state ---------- */
   var COLS = ['sales', 'convs', 'outs', 'cash'];
-  var S = { sales: [], convs: [], outs: [], cash: [], kurs: 0 };
+  var JT = 1000000, DEF_JT = 2850;
+  var S = { sales: [], convs: [], outs: [], cash: [], kurs: JT / DEF_JT, kursJt: DEF_JT };
+  function jtOf(k) { return k > 0 ? JT / k : 0; }
+  function setJt(jt) { S.kursJt = jt; S.kurs = jt > 0 ? JT / jt : 0; }
   var db = null;
   var mode = 'loading'; // loading | db | local
   var TAB = 'ringkasan';
@@ -38,7 +41,7 @@
   function loadLocal() {
     try {
       var j = JSON.parse(localStorage.getItem(LS) || 'null');
-      if (j) COLS.forEach(function (c) { S[c] = j[c] || []; }), S.kurs = num(j.kurs);
+      if (j) COLS.forEach(function (c) { S[c] = j[c] || []; }), setJt(j.kursJt != null ? num(j.kursJt) : (num(j.kurs) ? jtOf(num(j.kurs)) : DEF_JT));
     } catch (e) { /* ignore */ }
   }
   function saveLocal() {
@@ -82,9 +85,9 @@
     } catch (e) { toast(failMsg(e)); }
   }
   async function saveKurs(v) {
-    S.kurs = v;
+    setJt(v);
     try {
-      if (db) await db.doc('settings/main').set({ kurs: v });
+      if (db) await db.doc('settings/main').set({ kursJt: v, kurs: S.kurs });
       else saveLocal();
       render();
     } catch (e) { toast(failMsg(e)); }
@@ -188,7 +191,7 @@
     $('s-kurs-wrap').hidden = !idr;
     $('s-paid-wrap').hidden = !!editSale;
     var price = num($('s-price').value), modal = num($('s-modal').value);
-    var k = idr ? (num($('s-kurs').value) || num(S.kurs)) : 1;
+    var k = idr ? (num($('s-kurs').value) ? JT / num($('s-kurs').value) : num(S.kurs)) : 1;
     var pv = $('s-preview');
     if (!price) { pv.textContent = ''; return; }
     if (idr && !k) { pv.textContent = 'Isi kurs dulu supaya untung bisa dihitung.'; return; }
@@ -225,15 +228,16 @@
     $('s-price').value = s ? s.price : '';
     $('s-cur').value = s ? s.cur : 'IDR';
     $('s-modal').value = s ? s.modal : '';
-    $('s-kurs').value = s ? (s.kurs || '') : (S.kurs || '');
+    $('s-kurs').value = s ? (jtOf(s.kurs) ? Math.round(jtOf(s.kurs) * 100) / 100 : '') : (S.kursJt || '');
     $('s-paid').value = '';
     $('s-note').value = s ? (s.note || '') : '';
     $('s-status').value = s ? (s.status || 'selesai') : 'selesai';
+    $('s-sim').value = s ? (s.sim || '') : ''; $('s-method').value = s ? (s.method || '') : ''; $('s-phone').value = s ? (s.phone || '') : '';
     $('s-repeat').value = s && s.repeat ? s.repeat : '';
     renderChips(); syncSaleForm(); openDlg('dlg-sale');
     setTimeout(function () { (s ? $('s-price') : $('s-customer')).focus(); }, 50);
   }
-  $('fab').addEventListener('click', function () { openSale(null); });
+  $('fab').addEventListener('click', function () { openQuick(); });
 
   $('f-sale').addEventListener('submit', async function (e) {
     e.preventDefault();
@@ -245,7 +249,8 @@
       product: $('s-product').value.trim(),
       note: $('s-note').value.trim(),
       cur: cur, price: price, modal: num($('s-modal').value),
-      kurs: cur === 'IDR' ? (num($('s-kurs').value) || num(S.kurs) || 0) : 0,
+      kurs: cur === 'IDR' ? (num($('s-kurs').value) ? JT / num($('s-kurs').value) : (num(S.kurs) || 0)) : 0,
+      sim: $('s-sim').value, method: $('s-method').value, phone: $('s-phone').value.trim(),
       status: $('s-status').value || 'selesai',
       repeat: Math.max(0, Math.round(num($('s-repeat').value)))
     };
@@ -256,6 +261,66 @@
     }
     if (await put('sales', rec)) { closeDlgs(); toast('Tersimpan'); }
   });
+
+  /* ---------- catat cepat ---------- */
+  var SIMS = ['WE', 'Vodafone', 'Etisalat', 'Orange'];
+  var Q = { sim: '', svc: '', method: 'tf', paid: true };
+  function chipRow(el, items, key) {
+    el.innerHTML = items.map(function (x) { return '<button type="button" data-v="' + esc(x) + '" class="' + (Q[key] === x ? 'on' : '') + '">' + esc(x) + '</button>'; }).join('');
+  }
+  function syncQuick() {
+    var price = num($('q-price').value), pv = $('q-preview');
+    if (!price) { pv.textContent = ''; return; }
+    var egp = S.kurs ? price / S.kurs : null;
+    if (egp == null) { pv.textContent = 'Isi kurs di pojok atas supaya nilai pound terhitung.'; return; }
+    var modalIn = $('q-modal').value.trim();
+    var modal = modalIn === '' ? egp : num(modalIn), profit = egp - modal;
+    pv.textContent = fIDR(price) + ' = ' + fEGP(egp) + '  |  ' + (modalIn === '' ? 'Modal ikut kurs, untung 0 (isi modal buat hitung untung)' : 'Untung ' + fEGP(profit));
+  }
+  function openQuick() {
+    Q = { sim: '', svc: '', method: 'tf', paid: true };
+    $('q-name').value = ''; $('q-phone').value = ''; $('q-price').value = ''; $('q-modal').value = '';
+    chipRow($('q-sims'), SIMS, 'sim'); chipRow($('q-svcs'), productList(), 'svc');
+    document.querySelectorAll('#q-method button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === 'tf'); });
+    document.querySelectorAll('#q-paid button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === '1'); });
+    syncQuick(); openDlg('dlg-quick');
+    setTimeout(function () { $('q-name').focus(); }, 50);
+  }
+  $('q-sims').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-v]'); if (!b) return;
+    Q.sim = Q.sim === b.dataset.v ? '' : b.dataset.v; chipRow($('q-sims'), SIMS, 'sim');
+  });
+  $('q-svcs').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-v]'); if (!b) return;
+    Q.svc = b.dataset.v; chipRow($('q-svcs'), productList(), 'svc');
+  });
+  $('q-method').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-v]'); if (!b) return; Q.method = b.dataset.v;
+    document.querySelectorAll('#q-method button').forEach(function (x) { x.classList.toggle('on', x === b); });
+  });
+  $('q-paid').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-v]'); if (!b) return; Q.paid = b.dataset.v === '1';
+    document.querySelectorAll('#q-paid button').forEach(function (x) { x.classList.toggle('on', x === b); });
+  });
+  ['q-price', 'q-modal'].forEach(function (id) { $(id).addEventListener('input', syncQuick); });
+  async function saveQuick(again) {
+    var name = $('q-name').value.trim(), price = num($('q-price').value);
+    if (!name) { toast('Isi nama dulu'); return; }
+    if (!Q.svc) { toast('Pilih layanan'); return; }
+    if (price <= 0) { toast('Isi jumlah rupiah'); return; }
+    var modalIn = $('q-modal').value.trim();
+    var modal = modalIn === '' ? (S.kurs ? price / S.kurs : 0) : num(modalIn);
+    var rec = { date: today(), customer: name, product: Q.svc, note: '', cur: 'IDR', price: price, modal: Math.round(modal * 100) / 100,
+      kurs: S.kurs || 0, sim: Q.sim, phone: $('q-phone').value.trim(), method: Q.method,
+      payments: Q.paid ? [{ date: today(), amount: price }] : [], status: 'selesai', repeat: 0 };
+    if (await put('sales', rec)) {
+      toast('Tersimpan');
+      if (again) { openQuick(); } else closeDlgs();
+    }
+  }
+  $('f-quick').addEventListener('submit', function (e) { e.preventDefault(); saveQuick(false); });
+  $('q-again').addEventListener('click', function () { saveQuick(true); });
+  $('q-full').addEventListener('click', function () { closeDlgs(); openSale(null); });
 
   /* ---------- form bayar ---------- */
   var payTarget = null;
@@ -281,10 +346,10 @@
   function syncConv() {
     var idr = num($('c-idr').value), egp = num($('c-egp').value), pv = $('c-preview');
     if (idr > 0 && egp > 0) {
-      var k = idr / egp, txt = 'Kurs asli: Rp ' + nf0.format(Math.round(k)) + ' per 1 EGP';
-      if (S.kurs) {
-        var d = (k - S.kurs) / S.kurs * 100;
-        txt += '  |  dibanding kurs hari ini: ' + (d >= 0 ? '+' : '') + d.toFixed(1).replace('.', ',') + '%';
+      var jt = egp / idr * JT, txt = 'Kurs asli: Rp 1 jt = ' + nf0.format(Math.round(jt)) + ' EGP';
+      if (S.kursJt) {
+        var d = jt - S.kursJt;
+        txt += '  |  kurs hari ini ' + nf0.format(S.kursJt) + ' EGP (' + (d >= 0 ? '+' : '') + nf0.format(Math.round(d)) + ' EGP per 1 jt)';
       }
       pv.textContent = txt;
     } else pv.textContent = '';
@@ -383,7 +448,7 @@
     else if (c.noKurs) h += '<div class="banner" style="margin:0 0 10px">Ada ' + c.noKurs + ' penjualan rupiah tanpa kurs, untungnya belum terhitung.</div>';
     h += '<div class="grid">' +
       stat('Belum dibayar pelanggan', (c.piuIDR > EPS ? fIDR(c.piuIDR) : '') + (c.piuIDR > EPS && c.piuEGP > EPS ? '<br>' : '') + (c.piuEGP > EPS ? fEGP(c.piuEGP) : '') + (c.piuIDR <= EPS && c.piuEGP <= EPS ? 'Nol' : ''), 'Lihat tab Tagihan', (c.piuIDR > EPS || c.piuEGP > EPS) ? 'warn' : 'pos') +
-      stat('Rata-rata kurs cairin', avgKurs ? 'Rp ' + nf0.format(Math.round(avgKurs)) : '-', avgKurs ? 'per 1 EGP, dari ' + S.convs.length + ' pencairan' : 'Belum ada pencairan') +
+      stat('Rata-rata kurs cairin', avgKurs ? nf0.format(Math.round(JT / avgKurs)) + ' EGP' : '-', avgKurs ? 'per Rp 1 jt, dari ' + S.convs.length + ' pencairan' : 'Belum ada pencairan') +
       '</div>';
     h += '<div class="section"><h2>Untung ' + (F.period === 'today' ? 'hari ini' : F.period === 'month' ? 'bulan ini' : 'semua waktu') + '</h2><div class="grid">' +
       stat('Untung (perkiraan)', fEGP(st.est), (k ? 'Sekitar ' + fIDR(st.est * k) : '') + ' dari ' + st.n + ' transaksi', st.est < 0 ? 'neg' : 'pos') +
@@ -409,6 +474,7 @@
     $('r-body').innerHTML = h;
   }
 
+  function methChip(s) { return s.method === 'tf' ? '<span class="chip m-tf">Transfer</span>' : s.method === 'cash' ? '<span class="chip m-cash">Cash</span>' : ''; }
   function saleRow(s) {
     var st = statusOf(s), p = profitOf(s);
     var chip = st === 'lunas' ? '<span class="chip lunas">Lunas</span>'
@@ -421,10 +487,10 @@
     var nextBtn = os === 'diterima' ? '<button class="mini" data-act="advance" data-id="' + esc(s.id) + '">Mulai proses</button>'
       : os === 'diproses' ? '<button class="mini" data-act="advance" data-id="' + esc(s.id) + '">Tandai selesai</button>' : '';
     return '<div class="row st-' + st + '"><div class="head"><div><div class="who">' + esc(s.customer) + '</div>' +
-      '<div class="meta">' + esc(fDate(s.date)) + ' | ' + esc(s.product || '-') + (s.note ? ' | ' + esc(s.note) : '') + '</div></div>' +
+      '<div class="meta">' + esc(fDate(s.date)) + ' | ' + esc(s.product || '-') + (s.sim ? ' | ' + esc(s.sim) : '') + (s.phone ? ' | ' + esc(s.phone) : '') + (s.note ? ' | ' + esc(s.note) : '') + '</div></div>' +
       '<div class="amt">' + esc(fmt(s.cur, num(s.price))) + '<small>modal ' + esc(fEGP(num(s.modal))) + '</small></div></div>' +
-      '<div class="foot">' + chip + ordChip + pr + '<span style="flex:1"></span>' + nextBtn +
-      (st !== 'lunas' ? '<button class="mini pri" data-act="pay" data-id="' + esc(s.id) + '">Terima bayar</button>' : '') +
+      '<div class="foot">' + chip + methChip(s) + ordChip + pr + '<span style="flex:1"></span>' + nextBtn +
+      (st !== 'lunas' ? '<button class="mini pri" data-act="paid-all" data-id="' + esc(s.id) + '">Lunas</button><button class="mini" data-act="pay" data-id="' + esc(s.id) + '">Cicil</button>' : '') +
       '<button class="mini" data-act="edit" data-id="' + esc(s.id) + '">Edit</button>' +
       '<button class="mini del" data-act="del-sale" data-id="' + esc(s.id) + '">Hapus</button></div></div>';
   }
@@ -441,7 +507,7 @@
     var list = S.sales.filter(function (s) {
       if (F.status !== 'all' && statusOf(s) !== F.status) return false;
       if (F.prod !== 'all' && s.product !== F.prod) return false;
-      if (q && (s.customer + ' ' + s.product + ' ' + (s.note || '')).toLowerCase().indexOf(q) < 0) return false;
+      if (q && (s.customer + ' ' + s.product + ' ' + (s.note || '') + ' ' + (s.phone || '') + ' ' + (s.sim || '')).toLowerCase().indexOf(q) < 0) return false;
       return true;
     }).sort(function (a, b) { return (b.date || '').localeCompare(a.date || '') || (b.id > a.id ? 1 : -1); });
     $('j-body').innerHTML = list.length ? list.map(saleRow).join('')
@@ -487,7 +553,8 @@
     openSale(null);
     $('s-customer').value = s.customer; $('s-product').value = s.product || '';
     $('s-price').value = s.price; $('s-cur').value = s.cur; $('s-modal').value = s.modal;
-    $('s-kurs').value = s.kurs || S.kurs || ''; $('s-repeat').value = s.repeat || '';
+    $('s-kurs').value = jtOf(s.kurs) ? Math.round(jtOf(s.kurs) * 100) / 100 : (S.kursJt || ''); $('s-repeat').value = s.repeat || '';
+    $('s-sim').value = s.sim || ''; $('s-method').value = s.method || ''; $('s-phone').value = s.phone || '';
     $('s-status').value = 'selesai'; syncSaleForm();
   }
 
@@ -512,7 +579,7 @@
       h += '<div class="row cust"><div class="head"><div><div class="who">' + esc(g.n) + '</div><div class="meta">' + g.it.length + ' tagihan</div></div>' +
         '<div class="amt warn">' + esc(tot) + '</div></div><div class="items">';
       g.it.forEach(function (s) {
-        h += '<div class="it"><span>' + esc(fDate(s.date)) + ' | ' + esc(s.product || '-') + '</span><span><b>' + esc(fmt(s.cur, remOf(s))) + '</b> <button class="mini pri" data-act="pay" data-id="' + esc(s.id) + '">Terima bayar</button></span></div>';
+        h += '<div class="it"><span>' + esc(fDate(s.date)) + ' | ' + esc(s.product || '-') + '</span><span><b>' + esc(fmt(s.cur, remOf(s))) + '</b> <button class="mini pri" data-act="paid-all" data-id="' + esc(s.id) + '">Lunas</button> <button class="mini" data-act="pay" data-id="' + esc(s.id) + '">Cicil</button></span></div>';
       });
       h += '</div><div class="foot"><button class="mini" data-act="remind" data-name="' + esc(g.n) + '">Salin pesan tagih</button></div></div>';
     });
@@ -537,7 +604,7 @@
     var cv = S.convs.slice().sort(byDate);
     h += cv.length ? cv.map(function (x) {
       return simpleRow(esc(fIDR(num(x.idr))) + ' &rarr; ' + esc(fEGP(num(x.egp))), esc(fDate(x.date)) + (x.note ? ' | ' + esc(x.note) : ''),
-        'Rp ' + nf0.format(Math.round(num(x.idr) / (num(x.egp) || 1))) + '<small>per 1 EGP</small>', 'del-conv', x.id);
+        nf0.format(Math.round(num(x.egp) / (num(x.idr) || 1) * JT)) + ' EGP<small>per Rp 1 jt</small>', 'del-conv', x.id);
     }).join('') : '<div class="empty">Belum ada pencairan.</div>';
     h += '</div>';
 
@@ -602,7 +669,7 @@
 
   function render() {
     refreshLists(); updateHero();
-    if (document.activeElement !== kursEl) kursEl.value = S.kurs || '';
+    if (document.activeElement !== kursEl) kursEl.value = S.kursJt || '';
     if (TAB === 'ringkasan') renderRingkasan();
     else if (TAB === 'jual') renderJual();
     else if (TAB === 'tagihan') renderTagihan();
@@ -613,10 +680,10 @@
   function findSale(id) { return S.sales.find(function (s) { return s.id === id; }); }
   function csvCell(v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; }
   function buildCsv() {
-    var head = ['Tanggal', 'Pelanggan', 'Produk', 'Catatan', 'Mata uang', 'Harga jual', 'Modal EGP', 'Kurs', 'Dibayar', 'Sisa', 'Status', 'Untung EGP'];
+    var head = ['Tanggal', 'Pelanggan', 'Produk', 'Catatan', 'Mata uang', 'Harga jual', 'Modal EGP', 'EGP per 1 jt', 'Dibayar', 'Sisa', 'Status', 'Untung EGP'];
     var rows = S.sales.slice().sort(byDate).map(function (s) {
       var p = profitOf(s);
-      return [s.date, s.customer, s.product, s.note, s.cur, s.price, s.modal, s.cur === 'IDR' ? kursOf(s) : '', paidOf(s), remOf(s), statusOf(s), p == null ? '' : p.toFixed(2)];
+      return [s.date, s.customer, s.product, s.note, s.cur, s.price, s.modal, s.cur === 'IDR' ? Math.round(jtOf(kursOf(s))) : '', paidOf(s), remOf(s), statusOf(s), p == null ? '' : p.toFixed(2)];
     });
     return [head].concat(rows).map(function (r) { return r.map(csvCell).join(','); }).join('\n');
   }
@@ -641,6 +708,10 @@
     var b = e.target.closest('[data-act]'); if (!b) return;
     var act = b.dataset.act, id = b.dataset.id;
     if (act === 'pay') { var s = findSale(id); if (s) openPay(s); }
+    else if (act === 'paid-all') {
+      var pa = findSale(id);
+      if (pa && remOf(pa) > EPS) { var np = Object.assign({}, pa); np.payments = (pa.payments || []).concat([{ date: today(), amount: remOf(pa) }]); put('sales', np).then(function (ok) { if (ok) toast('Ditandai lunas'); }); }
+    }
     else if (act === 'advance') {
       var a1 = findSale(id);
       if (a1) { var n1 = Object.assign({}, a1); n1.status = (a1.status || 'selesai') === 'diterima' ? 'diproses' : 'selesai'; put('sales', n1).then(function (ok) { if (ok) toast('Status: ' + n1.status); }); }
@@ -685,7 +756,7 @@
     });
     db.doc('settings/main').onSnapshot(function (snap) {
       var d = snap.exists ? snap.data() : null;
-      S.kurs = d ? num(d.kurs) : 0;
+      setJt(d ? (d.kursJt != null ? num(d.kursJt) : (num(d.kurs) ? jtOf(num(d.kurs)) : DEF_JT)) : DEF_JT);
       mark('settings', snap); render();
     }, onErr);
   }
