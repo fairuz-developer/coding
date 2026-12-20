@@ -14,7 +14,16 @@
     try { can = user ? await user.canEdit() : false; } catch (e) { can = false; }
     if (!can) return;
     var cfg = window.BABEH_CFG || {};
-    $('admin').hidden = false;
+    $('admin-link').hidden = false;
+    function route() {
+      var on = location.hash === '#admin';
+      document.body.classList.toggle('admin-mode', on);
+      $('adminpage').hidden = !on;
+      if (on) window.scrollTo(0, 0);
+    }
+    window.addEventListener('hashchange', route);
+    $('admin-back').addEventListener('click', function (e) { e.preventDefault(); location.hash = ''; route(); });
+    route();
     $('ad-kurs').value = cfg.kursJt || '';
     $('ad-fee').value = cfg.fee || '';
     if (cfg.updatedAt) msg('Terakhir diperbarui: ' + new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(cfg.updatedAt)));

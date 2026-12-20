@@ -156,3 +156,11 @@ footer{text-align:center;color:var(--muted);padding:24px 16px 40px;border-top:1p
 .acct button:hover{border-color:var(--ink)}
 .racct{border:1px dashed var(--line);border-radius:12px;padding:10px 12px;font-size:14px;display:flex;flex-direction:column;gap:2px}
 .racct b{font:800 17px var(--display)}
+
+/* ---------- halaman admin (terpisah) ---------- */
+.adminpage{position:relative;z-index:1;max-width:560px;margin:0 auto;padding:24px 16px 60px}
+.adminpage[hidden]{display:none}
+.adminpage .back{display:inline-block;margin-bottom:16px;color:var(--muted);text-decoration:none;font-weight:700}
+.adminpage .back:hover{color:var(--ink)}
+body.admin-mode .hero,body.admin-mode .ticker,body.admin-mode main,body.admin-mode footer,body.admin-mode .chat-fab,body.admin-mode .chat{display:none!important}
+.adminlink{display:inline-block;margin-left:10px;color:var(--muted);font-size:12px;text-decoration:underline}

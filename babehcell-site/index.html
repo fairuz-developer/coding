@@ -14,6 +14,20 @@
 <script id="cfg" type="application/json">{"kursJt":2850,"fee":0,"updatedAt":"","wa":"6285219662235"}</script>
 <div class="glow g1"></div><div class="glow g2"></div>
 
+<div class="adminpage" id="adminpage" hidden>
+  <a class="back" href="#" id="admin-back">&larr; Kembali ke toko</a>
+  <section class="card admin" id="admin">
+    <h2>Pengaturan admin</h2>
+    <p class="sub">Halaman ini cuma bisa dibuka oleh kamu. Ubah kurs kapan saja, pelanggan langsung melihat angka terbaru.</p>
+    <div class="row2">
+      <label class="fld">Kurs: Rp 1 juta = ... EGP<input id="ad-kurs" inputmode="decimal" placeholder="Contoh: 2850"></label>
+      <label class="fld">Biaya admin (Rp)<input id="ad-fee" inputmode="numeric" placeholder="Contoh: 2000"></label>
+    </div>
+    <div class="cta"><button class="btn primary" id="ad-save" type="button">Simpan kurs</button></div>
+    <p class="hint" id="ad-msg" role="status"></p>
+  </section>
+</div>
+
 <header class="hero">
   <div class="brandbar"><img src="logo.png" width="54" height="54" alt="Logo Babeh Cell"><div><b>Babeh Cell</b><span>Kebutuhan digital, satu pintu</span></div></div>
   <canvas id="stage" width="160" height="44" aria-label="Animasi pixel pahlawan berjubah Babeh Cell mengayun di antara gedung"></canvas>
@@ -30,17 +44,6 @@
 <div class="ticker" aria-hidden="true"><div class="track"><span>BABEH CELL</span><span>KEBUTUHAN DIGITAL</span><span>PULSA</span><span>WIFI</span><span>FAWRY PAY</span><span>VODAFONE CASH</span><span>BABEH CELL</span><span>KEBUTUHAN DIGITAL</span><span>PULSA</span><span>WIFI</span><span>FAWRY PAY</span><span>VODAFONE CASH</span></div></div>
 
 <main>
-  <section class="card admin" id="admin" hidden>
-    <h2>Pengaturan admin</h2>
-    <p class="sub">Bagian ini cuma terlihat oleh kamu. Ubah kurs kapan saja, pelanggan langsung melihat angka terbaru.</p>
-    <div class="row2">
-      <label class="fld">Kurs: Rp 1 juta = ... EGP<input id="ad-kurs" inputmode="decimal" placeholder="Contoh: 2850"></label>
-      <label class="fld">Biaya admin (Rp)<input id="ad-fee" inputmode="numeric" placeholder="Contoh: 2000"></label>
-    </div>
-    <div class="cta"><button class="btn primary" id="ad-save" type="button">Simpan kurs</button></div>
-    <p class="hint" id="ad-msg" role="status"></p>
-  </section>
-
   <section id="pesan" class="card order">
     <h2>Pesan sekarang</h2>
     <p class="sub">Isi data, lalu kirim lewat WhatsApp. Pesanan langsung terisi otomatis.</p>
@@ -224,7 +227,7 @@
   </section>
 </main>
 
-<footer>Kebutuhan digital? Babeh Cell solusinya!</footer>
+<footer>Kebutuhan digital? Babeh Cell solusinya! <a id="admin-link" class="adminlink" href="#admin" hidden>Admin</a></footer>
 <button class="chat-fab" id="chat-fab" type="button" aria-expanded="false" aria-controls="chat">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Tanya Babeh</span>
 </button>
