@@ -378,8 +378,6 @@
     if (!k) h += '<div class="banner" style="margin:0 0 10px">Isi <b>Kurs hari ini</b> di pojok atas supaya untung penjualan rupiah bisa dihitung.</div>';
     else if (c.noKurs) h += '<div class="banner" style="margin:0 0 10px">Ada ' + c.noKurs + ' penjualan rupiah tanpa kurs, untungnya belum terhitung.</div>';
     h += '<div class="grid">' +
-      stat('Kas Rupiah', fIDR(c.kasIDR), c.kasIDR > 0 ? 'Belum dicairin atau jadi jatah untung' : '', c.kasIDR < 0 ? 'neg' : '') +
-      stat('Kas Pound', fEGP(c.kasEGP), 'Sudah dikurangi modal tiap penjualan', c.kasEGP < 0 ? 'neg' : '') +
       stat('Belum dibayar pelanggan', (c.piuIDR > EPS ? fIDR(c.piuIDR) : '') + (c.piuIDR > EPS && c.piuEGP > EPS ? '<br>' : '') + (c.piuEGP > EPS ? fEGP(c.piuEGP) : '') + (c.piuIDR <= EPS && c.piuEGP <= EPS ? 'Nol' : ''), 'Lihat tab Tagihan', (c.piuIDR > EPS || c.piuEGP > EPS) ? 'warn' : 'pos') +
       stat('Rata-rata kurs cairin', avgKurs ? 'Rp ' + nf0.format(Math.round(avgKurs)) : '-', avgKurs ? 'per 1 EGP, dari ' + S.convs.length + ' pencairan' : 'Belum ada pencairan') +
       '</div>';
@@ -393,6 +391,7 @@
       '<div class="s">Total sudah diambil: ' + (c.outIDR ? fIDR(c.outIDR) : '') + (c.outIDR && c.outEGP ? ' + ' : '') + (c.outEGP ? fEGP(c.outEGP) : '') + (!c.outIDR && !c.outEGP ? 'belum ada' : '') + '</div></div>' +
       (c.kasIDR > 0 && k ? '<p class="muted" style="margin-top:8px">Kas rupiah ' + fIDR(c.kasIDR) + ' bisa jadi jatah untung, sisanya dicairin buat ganti modal pound.</p>' : '') +
       '</div></div>';
+    h += '<div class="section"><h2>Untung 7 hari terakhir (EGP)</h2><div class="card">' + weekChart() + '</div></div>';
     var keys = Object.keys(st.prod).sort(function (a, b) { return st.prod[b] - st.prod[a]; });
     h += '<div class="section"><h2>Untung per produk</h2><div class="card bars">';
     if (!keys.length) h += '<div class="muted">Belum ada penjualan di periode ini.</div>';
@@ -413,7 +412,7 @@
       : '<span class="chip belum">Belum bayar</span>';
     var pr = p == null ? '<span class="muted">untung: isi kurs</span>'
       : '<span class="' + (p < 0 ? 'neg' : 'pos') + '" style="font-size:13px;font-weight:600">Untung ' + esc(fEGP(p)) + '</span>';
-    return '<div class="row"><div class="head"><div><div class="who">' + esc(s.customer) + '</div>' +
+    return '<div class="row st-' + st + '"><div class="head"><div><div class="who">' + esc(s.customer) + '</div>' +
       '<div class="meta">' + esc(fDate(s.date)) + ' | ' + esc(s.product || '-') + (s.note ? ' | ' + esc(s.note) : '') + '</div></div>' +
       '<div class="amt">' + esc(fmt(s.cur, num(s.price))) + '<small>modal ' + esc(fEGP(num(s.modal))) + '</small></div></div>' +
       '<div class="foot">' + chip + pr + '<span style="flex:1"></span>' +
@@ -517,8 +516,40 @@
     if (pk !== lastProd) { lastProd = pk; $('dl-products').innerHTML = ps.map(function (n) { return '<option value="' + esc(n) + '">'; }).join(''); }
   }
 
+  var DAYS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+  function updateHero() {
+    var c = totals(), hr = new Date().getHours();
+    var sap = hr < 11 ? 'pagi' : hr < 15 ? 'siang' : hr < 18 ? 'sore' : 'malam';
+    $('h-hello').textContent = 'Selamat ' + sap + ', Babeehh';
+    var i = $('h-idr'), e = $('h-egp');
+    i.textContent = fIDR(c.kasIDR); i.className = c.kasIDR < 0 ? 'neg' : '';
+    e.textContent = fEGP(c.kasEGP); e.className = c.kasEGP < 0 ? 'neg' : '';
+    var has = c.piuIDR > EPS || c.piuEGP > EPS;
+    $('h-dot').className = 'dot' + (has ? '' : ' ok');
+    $('h-piu').textContent = has
+      ? 'Belum dibayar pelanggan: ' + (c.piuIDR > EPS ? fIDR(c.piuIDR) : '') + (c.piuIDR > EPS && c.piuEGP > EPS ? ' + ' : '') + (c.piuEGP > EPS ? fEGP(c.piuEGP) : '')
+      : 'Semua pelanggan sudah lunas';
+  }
+  function weekChart() {
+    var days = [], t = new Date();
+    for (var k = 6; k >= 0; k--) {
+      var d = new Date(t.getFullYear(), t.getMonth(), t.getDate() - k);
+      days.push({ key: d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()), lbl: DAYS[d.getDay()], v: 0, now: k === 0 });
+    }
+    S.sales.forEach(function (s) {
+      var x = days.find(function (y) { return y.key === s.date; });
+      if (x) x.v += profitOf(s) || 0;
+    });
+    var mx = Math.max.apply(null, days.map(function (y) { return Math.abs(y.v); })) || 1;
+    var nf1 = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 });
+    return '<div class="week">' + days.map(function (y) {
+      var hgt = y.v ? Math.max(4, Math.abs(y.v) / mx * 84) : 3;
+      return '<div class="d' + (y.now ? ' today' : '') + '"><span class="v">' + (y.v ? nf1.format(y.v) : '') + '</span><div class="bar' + (y.v < 0 ? ' neg' : '') + '" style="height:' + hgt + 'px"></div><span class="x">' + y.lbl + '</span></div>';
+    }).join('') + '</div>';
+  }
+
   function render() {
-    refreshLists();
+    refreshLists(); updateHero();
     if (document.activeElement !== kursEl) kursEl.value = S.kurs || '';
     if (TAB === 'ringkasan') renderRingkasan();
     else if (TAB === 'jual') renderJual();

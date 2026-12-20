@@ -67,6 +67,21 @@
     rect(hx - 9, hy + 3, 1, 3, C.tealD);          // jambul / syal kecil
   }
 
+  var GL = { B: '110101110101110', A: '010101111101101', E: '111100110100111', H: '101101111101101', C: '011100100100011', L: '100100100100111' };
+  var TEXT = 'BABEH CELL';
+  var TW = TEXT.length * 4 - 1;
+  function label(x, y) {
+    for (var i = 0; i < TEXT.length; i++) {
+      var g = GL[TEXT[i]]; if (!g) continue;
+      for (var r = 0; r < 5; r++) for (var c = 0; c < 3; c++) {
+        if (g[r * 3 + c] === '1') {
+          ctx.fillStyle = C.dark; ctx.fillRect(Math.round(x) + i * 4 + c + 1, Math.round(y) + r + 1, 1, 1);
+          ctx.fillStyle = C.gold; ctx.fillRect(Math.round(x) + i * 4 + c, Math.round(y) + r, 1, 1);
+        }
+      }
+    }
+  }
+
   var L = 21, A = 0.9, PERIOD = 1700, hx0 = -14;
   function frame(t) {
     ctx.drawImage(bg, 0, 0);
@@ -77,6 +92,7 @@
     var ax = startHand + L * Math.sin(A);
     var hx = ax + L * Math.sin(th), hy = L * Math.cos(th) + 1;
     ctx.fillStyle = C.rope; line(ax, 0, hx, hy);
+    label(hx - 16 - TW, hy + 6);
     hero(hx, hy, Math.sin(Math.PI * u * 2 - Math.PI / 2));
   }
 

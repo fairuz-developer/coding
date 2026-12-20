@@ -5,6 +5,9 @@
 <title>Babeh Cell - Buku Kas</title>
 <meta name="claude:search" content="Aplikasi buku kas Babeh Cell dua mata uang (Rupiah dan Pound Mesir) untuk usaha jual pulsa, wifi, dan e-wallet. Catat penjualan, pembayaran, tagihan pelanggan, pencairan rupiah ke pound beserta kurs aslinya, pengambilan untung, dan lihat laporan untung otomatis. Ada animasi pixel art pahlawan hijau-emas yang mengayun di antara gedung. Tampilan mobile dengan tab Ringkasan, Penjualan, Tagihan, dan Kas.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -25,18 +28,30 @@
 
 <div id="banner" class="banner" hidden></div>
 
-<div class="stage"><canvas id="stage" width="160" height="44" aria-label="Animasi pixel Babeh Hero mengayun di antara gedung"></canvas></div>
+<section class="hero">
+  <div class="hero-card">
+    <div class="hero-stage"><canvas id="stage" width="160" height="44" aria-label="Animasi pixel Babeh Hero mengayun di antara gedung"></canvas></div>
+    <div class="hero-body">
+      <p class="hello" id="h-hello">Halo, Babeehh</p>
+      <div class="hero-grid">
+        <div><span>Kas Rupiah</span><b id="h-idr">Rp 0</b></div>
+        <div><span>Kas Pound</span><b id="h-egp">0,00 EGP</b></div>
+      </div>
+      <div class="hero-foot"><i class="dot ok" id="h-dot"></i><span id="h-piu">Memuat data...</span></div>
+    </div>
+  </div>
+</section>
 
 <main id="view"></main>
 
 <nav class="tabs" id="tabs">
-  <button data-tab="ringkasan" class="on"><i>&#9632;</i><span>Ringkasan</span></button>
-  <button data-tab="jual"><i>&#9776;</i><span>Penjualan</span></button>
-  <button data-tab="tagihan"><i>&#9888;</i><span>Tagihan</span></button>
-  <button data-tab="kas"><i>&#8644;</i><span>Kas</span></button>
+  <button data-tab="ringkasan" class="on"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span>Ringkasan</span></button>
+  <button data-tab="jual"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg><span>Penjualan</span></button>
+  <button data-tab="tagihan"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Tagihan</span></button>
+  <button data-tab="kas"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h12l-3-3M17 17H5l3 3"/></svg><span>Kas</span></button>
 </nav>
 
-<button id="fab" class="fab" aria-label="Catat penjualan baru">+ Jual</button>
+<button id="fab" class="fab" aria-label="Catat penjualan baru"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Jual</span></button>
 
 <!-- ========== Dialog: penjualan ========== -->
 <div class="overlay" id="dlg-sale" hidden>
