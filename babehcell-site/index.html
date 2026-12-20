@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Babeh Cell</title>
-<meta name="claude:search" content="Halaman toko Babeh Cell, layanan kebutuhan digital: pulsa semua operator, Tajdid WiFi dan Idhofi, Fawry Pay, Vodafone Cash, pembayaran Rusum dan Syahadah. Ada form pesan pulsa dan WiFi yang membuat pesan WhatsApp otomatis, kalkulator kurs, dan animasi pixel pahlawan berjubah di malam hari. Tampilan gelap bernuansa perak metalik sesuai logo.">
+<meta name="claude:search" content="Halaman toko Babeh Cell, layanan kebutuhan digital: pulsa semua operator, Tajdid WiFi dan Idhofi, Fawry Pay, Vodafone Cash, pembayaran Rusum dan Syahadah. Ada form pesan pulsa dan WiFi yang membuat pesan WhatsApp otomatis, kalkulator kurs, dan animasi pixel pahlawan berjubah di malam hari. Tampilan gelap bernuansa perak metalik sesuai logo. Ada asisten tanya jawab dan pilihan kartu WE, Vodafone, Etisalat, Orange untuk isi pulsa.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<script id="cfg" type="application/json">{"kurs":0,"fee":0,"updatedAt":"","wa":"6285219662235"}</script>
 <div class="glow g1"></div><div class="glow g2"></div>
 
 <header class="hero">
@@ -29,6 +30,17 @@
 <div class="ticker" aria-hidden="true"><div class="track"><span>BABEH CELL</span><span>KEBUTUHAN DIGITAL</span><span>PULSA</span><span>WIFI</span><span>FAWRY PAY</span><span>VODAFONE CASH</span><span>BABEH CELL</span><span>KEBUTUHAN DIGITAL</span><span>PULSA</span><span>WIFI</span><span>FAWRY PAY</span><span>VODAFONE CASH</span></div></div>
 
 <main>
+  <section class="card admin" id="admin" hidden>
+    <h2>Pengaturan admin</h2>
+    <p class="sub">Bagian ini cuma terlihat oleh kamu. Ubah kurs kapan saja, pelanggan langsung melihat angka terbaru.</p>
+    <div class="row2">
+      <label class="fld">Kurs (Rp per 1 EGP)<input id="ad-kurs" inputmode="decimal" placeholder="Contoh: 320"></label>
+      <label class="fld">Biaya admin (Rp)<input id="ad-fee" inputmode="numeric" placeholder="Contoh: 2000"></label>
+    </div>
+    <div class="cta"><button class="btn primary" id="ad-save" type="button">Simpan kurs</button></div>
+    <p class="hint" id="ad-msg" role="status"></p>
+  </section>
+
   <section id="pesan" class="card order">
     <h2>Pesan sekarang</h2>
     <p class="sub">Isi data, lalu kirim lewat WhatsApp. Pesanan langsung terisi otomatis.</p>
@@ -40,6 +52,14 @@
 
     <form id="f-pulsa" class="form" data-kind="pulsa" novalidate>
       <label class="fld">Nama<input id="pu-nama" autocomplete="name" placeholder="Nama lengkap"></label>
+      <div class="fld">Pilih kartu
+        <div class="sim" id="sim" role="radiogroup" aria-label="Pilih kartu">
+          <button type="button" role="radio" aria-checked="false" data-sim="WE"><i style="--c:#8f6bff"></i>WE</button>
+          <button type="button" role="radio" aria-checked="false" data-sim="Vodafone"><i style="--c:#ff4d4d"></i>Vodafone</button>
+          <button type="button" role="radio" aria-checked="false" data-sim="Etisalat"><i style="--c:#6fd26a"></i>Etisalat</button>
+          <button type="button" role="radio" aria-checked="false" data-sim="Orange"><i style="--c:#ff8a1f"></i>Orange</button>
+        </div>
+      </div>
       <label class="fld">Nomor tujuan yang mau diisi<input id="pu-nomor" inputmode="tel" autocomplete="tel" placeholder="08xx xxxx xxxx"></label>
       <label class="fld">Nominal pulsa<input id="pu-nominal" inputmode="numeric" placeholder="Contoh: 50000"></label>
         <fieldset class="pay-f">
@@ -59,6 +79,7 @@
             <p class="hint">Pembayaran cash khusus warga daerah Asyir.</p>
           </div>
         </fieldset>
+      <p class="hint" id="pu-hint" hidden></p>
       <p class="err" id="pu-err" role="alert" hidden></p>
       <button class="btn primary wide" type="submit">Buat pesan</button>
     </form>
@@ -147,7 +168,7 @@
 
   <section class="card calc" id="kalkulator">
     <h2>Kalkulator kurs</h2>
-    <p class="sub">Hitung total rupiah untuk isi saldo pound.</p>
+    <p class="sub">Hitung total rupiah untuk isi saldo pound. <span id="k-stamp"></span></p>
     <div id="calc-on" hidden>
       <div class="row2">
         <label class="fld">Layanan
@@ -191,9 +212,26 @@
 </main>
 
 <footer>Kebutuhan digital? Babeh Cell solusinya!</footer>
-<script src="config.js"></script>
+<button class="chat-fab" id="chat-fab" type="button" aria-expanded="false" aria-controls="chat">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Tanya Babeh</span>
+</button>
+<section class="chat" id="chat" hidden aria-label="Asisten Babeh Cell">
+  <div class="chat-head">
+    <img src="logo.png" width="34" height="34" alt="">
+    <div><b>Asisten Babeh Cell</b><span id="chat-mode">Siap membantu</span></div>
+    <button type="button" id="chat-close" aria-label="Tutup asisten">&times;</button>
+  </div>
+  <div class="chat-log" id="chat-log" role="log" aria-live="polite"></div>
+  <div class="chat-quick" id="chat-quick"></div>
+  <form class="chat-form" id="chat-form" autocomplete="off">
+    <input id="chat-in" placeholder="Tulis pertanyaan kamu" aria-label="Tulis pertanyaan kamu">
+    <button class="btn primary" type="submit">Kirim</button>
+  </form>
+</section>
 <script src="hero.js"></script>
 <script src="order.js"></script>
+<script src="admin.js"></script>
+<script src="assistant.js"></script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>

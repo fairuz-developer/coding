@@ -1,8 +1,14 @@
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var CFG = window.BABEH_CONFIG || {};
+  var CFG = {};
+  try { CFG = JSON.parse($('cfg').textContent) || {}; } catch (e) { CFG = {}; }
+  window.BABEH_CFG = CFG;
   var WA = CFG.wa || '6285219662235';
+  var fmtStamp = function (iso) {
+    if (!iso) return '';
+    try { return new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso)); } catch (e) { return ''; }
+  };
   var kinds = { pulsa: 'f-pulsa', wifi: 'f-wifi', lain: 'f-lain' };
   var pre = { pulsa: 'pu', wifi: 'wi', lain: 'la' };
   var current = 'pulsa';
@@ -32,6 +38,24 @@
     $(p + '-pay-cash').addEventListener('change', sync);
     sync();
   });
+
+  /* pilihan kartu */
+  var sim = '';
+  var PREFIX = { '010': 'Vodafone', '011': 'Etisalat', '012': 'Orange', '015': 'WE' };
+  $('sim').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-sim]'); if (!b) return;
+    sim = b.dataset.sim;
+    document.querySelectorAll('#sim button').forEach(function (x) { x.setAttribute('aria-checked', x === b ? 'true' : 'false'); });
+    prefixHint();
+  });
+  function prefixHint() {
+    var d = String($('pu-nomor').value).replace(/\D/g, '');
+    if (d.indexOf('20') === 0 && d.length > 10) d = '0' + d.slice(2);
+    var guess = PREFIX[d.slice(0, 3)], h = $('pu-hint');
+    if (guess && sim && guess !== sim) { h.textContent = 'Nomor ' + d.slice(0, 3) + ' biasanya kartu ' + guess + '. Pastikan pilihan kartunya sudah benar.'; h.hidden = false; }
+    else h.hidden = true;
+  }
+  $('pu-nomor').addEventListener('input', prefixHint);
 
   /* pilihan GB */
   $('gbs').addEventListener('click', function (e) {
@@ -67,10 +91,11 @@
     e.preventDefault(); $('pu-err').hidden = true;
     var nama = $('pu-nama').value.trim(), no = $('pu-nomor').value.trim(), nom = $('pu-nominal').value.trim();
     if (!nama) return fail('pu', 'Isi nama dulu ya.');
+    if (!sim) return fail('pu', 'Pilih dulu kartunya: WE, Vodafone, Etisalat, atau Orange.');
     if (digits(no).length < 8) return fail('pu', 'Nomor tujuan belum lengkap. Cek lagi ya.');
     if (!nom) return fail('pu', 'Isi nominal pulsa yang mau dibeli.');
     if (!checkPay('pu')) return;
-    showResult('Halo Babeh Cell, saya mau order Pulsa.\nNama: ' + nama + '\nNomor tujuan: ' + no + '\nNominal: ' + nom + '\nPembayaran: ' + payText('pu'));
+    showResult('Halo Babeh Cell, saya mau order Pulsa.\nNama: ' + nama + '\nKartu: ' + sim + '\nNomor tujuan: ' + no + '\nNominal: ' + nom + '\nPembayaran: ' + payText('pu'));
   });
 
   $('f-wifi').addEventListener('submit', function (e) {
@@ -101,7 +126,8 @@
   });
 
   /* kalkulator kurs */
-  var kurs = Number(CFG.kursIdrPerEgp) || 0, fee = Number(CFG.feeIdr) || 0;
+  var kurs = Number(CFG.kurs) || 0, fee = Number(CFG.fee) || 0;
+  if (CFG.updatedAt && kurs > 0) $('k-stamp').textContent = 'Kurs diperbarui ' + fmtStamp(CFG.updatedAt) + '.';
   if (kurs > 0) {
     $('calc-on').hidden = false; $('calc-off').hidden = true;
     var nf = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
