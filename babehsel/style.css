@@ -172,3 +172,6 @@ textarea{resize:vertical}
 .tog button{border:1.5px solid var(--line);background:transparent;color:var(--ink);border-radius:12px;padding:10px 6px;font-size:14px;font-weight:700}
 .tog button.on{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
 .chip.m-tf,.chip.m-cash{background:var(--brand-soft);color:var(--ink)}
+
+.klrow{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;background:var(--brand-soft);border-radius:12px;padding:8px 12px}
+.tools .mini{flex:none}

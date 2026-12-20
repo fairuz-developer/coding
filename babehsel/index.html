@@ -57,17 +57,19 @@
 <div class="overlay" id="dlg-quick" hidden>
   <form class="sheet" id="f-quick" autocomplete="off">
     <h2>Catat cepat</h2>
+    <div class="klrow"><span>Kloter <b id="q-kl">1</b></span><button type="button" class="mini" id="q-klnew">Mulai kloter baru</button></div>
     <label>Nama<input id="q-name" list="dl-customers" placeholder="Nama pelanggan" required></label>
     <div class="qgroup"><span class="qlabel">Kartu</span><div class="chips" id="q-sims"></div></div>
     <label>Nomor<input id="q-phone" inputmode="tel" placeholder="Nomor tujuan"></label>
-    <div class="qgroup"><span class="qlabel">Layanan</span><div class="chips" id="q-svcs"></div></div>
+    <div class="qgroup"><span class="qlabel">Layanan</span><div class="chips" id="q-svcs"></div><input id="q-svc-other" placeholder="Atau ketik layanan lain" aria-label="Layanan lain"></div>
     <div class="qgroup"><span class="qlabel">Pelanggan bayar pakai</span>
       <div class="tog" id="q-cur"><button type="button" data-v="IDR" class="on">Rupiah</button><button type="button" data-v="EGP">Pound</button></div></div>
     <div class="grid2">
-      <label>Beli berapa (EGP)<input id="q-modal" inputmode="decimal" placeholder="Contoh: 150"></label>
+      <label>Beli berapa<input id="q-buy" placeholder="150 atau 400gb"></label>
       <label><span id="q-price-label">Dibayar pelanggan (Rp)</span><input id="q-price" inputmode="decimal" placeholder="Contoh: 85k" autocomplete="off"></label>
     </div>
     <p class="hint" id="q-parsed"></p>
+    <label>Modal (EGP), isi kalau beda<input id="q-modal" inputmode="decimal" placeholder="Kosong = ikut angka Beli berapa"></label>
     <div class="grid2">
       <div class="qgroup"><span class="qlabel">Pembayaran</span>
         <div class="tog" id="q-method"><button type="button" data-v="tf" class="on">Transfer</button><button type="button" data-v="cash">Cash</button></div></div>
