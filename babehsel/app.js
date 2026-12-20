@@ -34,7 +34,7 @@
   var db = null;
   var mode = 'loading'; // loading | db | local
   var TAB = 'ringkasan';
-  var F = { period: 'month', q: '', status: 'all', prod: 'all', kl: 'all' };
+  var F = { period: 'month', q: '', status: 'all', prod: 'all', kl: 'all', kr: 'cur' };
   var DEFAULT_PRODUCTS = ['Pulsa', 'Shofi', 'Idhofi WiFi', 'Tajdid WiFi', 'Fawry Pay', 'Vodafone Cash', 'Khot Ardi', 'Pembayaran Rusum', 'Pembayaran Syahadah'];
 
   var LS = 'babehsel-v1';
@@ -481,16 +481,16 @@
 
   /* ---------- tab skeleton ---------- */
   var SKEL = {
-    ringkasan: '<div class="tools"><select id="per"><option value="today">Hari ini</option><option value="month">Bulan ini</option><option value="all">Semua waktu</option></select></div><div id="r-body"></div>',
+    ringkasan: '<div class="tools"><select id="kr" aria-label="Pilih kloter"></select></div><div id="r-body"></div>',
     jual: '<div class="tools"><input id="j-q" type="search" placeholder="Cari pelanggan / produk"><select id="j-st"><option value="all">Semua status</option><option value="belum">Belum bayar</option><option value="sebagian">Sebagian</option><option value="lunas">Lunas</option></select><select id="j-pr"><option value="all">Semua produk</option></select><select id="j-kl"><option value="all">Semua kloter</option></select><button class="mini pri" id="j-copy" type="button">Salin daftar kloter</button></div><div id="j-body"></div>',
     tagihan: '<div id="t-body"></div>',
-    kas: '<div id="k-body"></div>'
+    kloter: '<div id="k-body"></div>'
   };
   function switchTab(t) {
     TAB = t;
     document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === t); });
     $('view').innerHTML = SKEL[t];
-    if (t === 'ringkasan') { $('per').value = F.period; $('per').addEventListener('change', function () { F.period = this.value; render(); }); }
+    if (t === 'ringkasan') { $('kr').addEventListener('change', function () { F.kr = this.value; render(); }); }
     if (t === 'jual') {
       $('j-q').value = F.q; $('j-st').value = F.status;
       $('j-q').addEventListener('input', function () { F.q = this.value; render(); });
@@ -513,38 +513,52 @@
   }
   function eqIDR(egp) { return S.kurs ? ' <span class="muted">(sekitar ' + fIDR(egp * S.kurs) + ')</span>' : ''; }
 
+  function renderKloter() {
+    var cur = S.klot || 1;
+    var ids = Array.from(new Set(S.sales.map(function (s) { return num(s.klot) || 1; }).concat([cur]))).sort(function (x, y) { return y - x; });
+    var h = '<div class="section" style="margin-top:14px"><h2>Riwayat kloter <button class="mini pri" data-act="new-klot">Mulai kloter baru</button></h2>';
+    ids.forEach(function (k) {
+      var st = kloStat(k), piu = st.piuIDR > EPS || st.piuEGP > EPS;
+      h += '<div class="row"><div class="head"><div><div class="who">Kloter ' + k + (k === cur ? ' <span class="chip lunas">Sekarang</span>' : '') + '</div><div class="meta">' + st.n + ' order</div></div>' +
+        '<div class="amt ' + (st.real < 0 ? 'neg' : 'pos') + '">' + esc(fEGP(st.real)) + '<small>untung masuk' + (S.kurs ? ', sekitar ' + esc(fIDR(st.real * S.kurs)) : '') + '</small></div></div>' +
+        '<div class="klm"><span>Uang masuk Rupiah: <b>' + esc(fIDR(st.inIDR)) + '</b></span><span>Uang masuk Pound: <b>' + esc(fEGP(st.inEGP)) + '</b></span>' +
+        (piu ? '<span class="warn">Belum dibayar: ' + esc((st.piuIDR > EPS ? fIDR(st.piuIDR) : '') + (st.piuIDR > EPS && st.piuEGP > EPS ? ' + ' : '') + (st.piuEGP > EPS ? fEGP(st.piuEGP) : '')) + '</span>' : '') + '</div>' +
+        '<div class="foot"><span style="flex:1"></span><button class="mini" data-act="copy-klot" data-k="' + k + '">Salin daftar</button></div></div>';
+    });
+    h += '</div><div class="section"><h2>Data</h2><div class="card"><button class="mini" data-act="export">Unduh data penjualan (CSV)</button></div></div>';
+    $('k-body').innerHTML = h;
+  }
   function renderRingkasan() {
-    var c = totals(), st = profitStats(), k = num(S.kurs);
-    var outEq = c.outEGP + (k ? c.outIDR / k : 0);
-    var sisaUntung = allRealized() - outEq;
-    var avgKurs = c.convEGP > 0 ? c.convIDR / c.convEGP : 0;
+    var cur = S.klot || 1;
+    var ids = Array.from(new Set(S.sales.map(function (s) { return num(s.klot) || 1; }).concat([cur]))).sort(function (x, y) { return y - x; });
+    var sel = $('kr'), key = ids.join('|') + '|' + cur;
+    if (sel.dataset.k !== key) {
+      sel.innerHTML = ids.map(function (k) { return '<option value="' + (k === cur ? 'cur' : k) + '">Kloter ' + k + (k === cur ? ' (sekarang)' : '') + '</option>'; }).join('') + '<option value="all">Semua kloter</option>';
+      sel.value = F.kr; if (sel.value !== F.kr) { sel.value = 'cur'; F.kr = 'cur'; }
+      sel.dataset.k = key;
+    }
+    var k = F.kr === 'all' ? 'all' : (F.kr === 'cur' ? cur : num(F.kr));
+    var st = kloStat(k), kr = num(S.kurs);
     var h = '';
-    if (!k) h += '<div class="banner" style="margin:0 0 10px">Isi <b>Kurs hari ini</b> di pojok atas supaya untung penjualan rupiah bisa dihitung.</div>';
-    else if (c.noKurs) h += '<div class="banner" style="margin:0 0 10px">Ada ' + c.noKurs + ' penjualan rupiah tanpa kurs, untungnya belum terhitung.</div>';
-    var ms = mesinStats(), mp = Math.max(0, Math.min(100, ms.sisa / ms.cap * 100));
-    h += '<div class="card mesin"><div class="kt"><span>Saldo mesin | Kloter ' + (S.klot || 1) + '</span><span class="' + (ms.sisa < 0 ? 'neg' : '') + '">' + nf0.format(Math.round(ms.sisa)) + ' sisa</span></div>' +
-      '<div class="kb' + (mp < 12 ? ' low' : '') + '"><i style="width:' + mp + '%"></i></div>' +
-      '<div class="km"><span>Terpakai ' + nf0.format(Math.round(ms.used)) + ' dari ' + nf0.format(ms.cap) + '</span><span style="flex:1"></span>' +
-      '<button class="mini' + (mp < 12 ? ' pri' : '') + '" data-act="new-klot">Isi lagi (kloter baru)</button></div>' +
-      (mp < 12 ? '<p class="warn" style="margin-top:6px;font-size:13px;font-weight:600">Saldo mesin hampir habis. Isi lagi ya.</p>' : '') + '</div>';
-    h += '<div class="grid" style="margin-top:10px">' +
-      stat('Belum dibayar pelanggan', (c.piuIDR > EPS ? fIDR(c.piuIDR) : '') + (c.piuIDR > EPS && c.piuEGP > EPS ? '<br>' : '') + (c.piuEGP > EPS ? fEGP(c.piuEGP) : '') + (c.piuIDR <= EPS && c.piuEGP <= EPS ? 'Nol' : ''), 'Lihat tab Tagihan', (c.piuIDR > EPS || c.piuEGP > EPS) ? 'warn' : 'pos') +
-      stat('Rata-rata kurs cairin', avgKurs ? nf0.format(Math.round(JT / avgKurs)) + ' EGP' : '-', avgKurs ? 'per Rp 1 jt, dari ' + S.convs.length + ' pencairan' : 'Belum ada pencairan') +
+    if (!kr) h += '<div class="banner" style="margin:0 0 10px">Isi <b>Kurs hari ini</b> di pojok atas supaya untung penjualan rupiah bisa dihitung.</div>';
+    h += '<div class="grid">' +
+      stat('Uang masuk Rupiah', fIDR(st.inIDR), st.n + ' order') +
+      stat('Uang masuk Pound', fEGP(st.inEGP), '') +
+      stat('Untung yang sudah masuk', fEGP(st.real) , (kr ? 'Sekitar ' + fIDR(st.real * kr) : ''), st.real < 0 ? 'neg' : 'pos') +
+      stat('Belum dibayar pelanggan', (st.piuIDR > EPS ? fIDR(st.piuIDR) : '') + (st.piuIDR > EPS && st.piuEGP > EPS ? '<br>' : '') + (st.piuEGP > EPS ? fEGP(st.piuEGP) : '') + (st.piuIDR <= EPS && st.piuEGP <= EPS ? 'Nol' : ''), 'Lihat tab Tagihan', (st.piuIDR > EPS || st.piuEGP > EPS) ? 'warn' : 'pos') +
       '</div>';
-    h += '<div class="section"><h2>Untung ' + (F.period === 'today' ? 'hari ini' : F.period === 'month' ? 'bulan ini' : 'semua waktu') + '</h2><div class="grid">' +
-      stat('Untung (perkiraan)', fEGP(st.est), (k ? 'Sekitar ' + fIDR(st.est * k) : '') + ' dari ' + st.n + ' transaksi', st.est < 0 ? 'neg' : 'pos') +
-      stat('Untung yang sudah masuk', fEGP(st.real), 'Dari uang pelanggan yang sudah dibayar', '') +
-      stat('Omzet', (st.omzetIDR ? fIDR(st.omzetIDR) : '') + (st.omzetIDR && st.omzetEGP ? '<br>' : '') + (st.omzetEGP ? fEGP(st.omzetEGP) : '') + (!st.omzetIDR && !st.omzetEGP ? '-' : ''), '') +
-      '</div></div>';
-    h += '<div class="section"><h2>Jatah untuk diambil</h2><div class="card">' +
-      '<div class="stat"><div class="l">Untung masuk dikurangi yang sudah diambil</div><div class="n ' + (sisaUntung < -EPS ? 'neg' : 'pos') + '">' + fEGP(sisaUntung) + eqIDR(sisaUntung) + '</div>' +
-      '<div class="s">Total sudah diambil: ' + (c.outIDR ? fIDR(c.outIDR) : '') + (c.outIDR && c.outEGP ? ' + ' : '') + (c.outEGP ? fEGP(c.outEGP) : '') + (!c.outIDR && !c.outEGP ? 'belum ada' : '') + '</div></div>' +
-      (c.kasIDR > 0 && k ? '<p class="muted" style="margin-top:8px">Kas rupiah ' + fIDR(c.kasIDR) + ' bisa jadi jatah untung, sisanya dicairin buat ganti modal pound.</p>' : '') +
-      '</div></div>';
-    h += '<div class="section"><h2>Untung 7 hari terakhir (EGP)</h2><div class="card">' + weekChart() + '</div></div>';
-    var keys = Object.keys(st.prod).sort(function (a, b) { return st.prod[b] - st.prod[a]; });
-    h += '<div class="section"><h2>Untung per produk</h2><div class="card bars">';
-    if (!keys.length) h += '<div class="muted">Belum ada penjualan di periode ini.</div>';
+    h += '<div class="card" style="margin-top:10px"><div class="stat"><div class="l">Untung kalau semua order lunas</div><div class="n ' + (st.est < 0 ? 'neg' : 'pos') + '">' + fEGP(st.est) + '</div>' + (kr ? '<div class="s">Sekitar ' + fIDR(st.est * kr) + '</div>' : '') + '</div></div>';
+    if (k === cur) {
+      var ms = mesinStats(), mp = Math.max(0, Math.min(100, ms.sisa / ms.cap * 100));
+      h += '<div class="card mesin" style="margin-top:10px"><div class="kt"><span>Saldo mesin | Kloter ' + cur + '</span><span class="' + (ms.sisa < 0 ? 'neg' : '') + '">' + nf0.format(Math.round(ms.sisa)) + ' sisa</span></div>' +
+        '<div class="kb' + (mp < 12 ? ' low' : '') + '"><i style="width:' + mp + '%"></i></div>' +
+        '<div class="km"><span>Terpakai ' + nf0.format(Math.round(ms.used)) + ' dari ' + nf0.format(ms.cap) + '</span><span style="flex:1"></span>' +
+        '<button class="mini' + (mp < 12 ? ' pri' : '') + '" data-act="new-klot">Isi lagi (kloter baru)</button></div>' +
+        (mp < 12 ? '<p class="warn" style="margin-top:6px;font-size:13px;font-weight:600">Saldo mesin hampir habis. Isi lagi ya.</p>' : '') + '</div>';
+    }
+    var keys = Object.keys(st.prod).sort(function (x, y) { return st.prod[y] - st.prod[x]; });
+    h += '<div class="section"><h2>Untung per layanan</h2><div class="card bars">';
+    if (!keys.length) h += '<div class="muted">Belum ada order di kloter ini.</div>';
     else {
       var mx = Math.max.apply(null, keys.map(function (x) { return Math.abs(st.prod[x]); })) || 1;
       keys.forEach(function (x) {
@@ -744,18 +758,30 @@
   }
 
   var DAYS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+  function kloStat(k) {
+    var st = { n: 0, inIDR: 0, inEGP: 0, est: 0, real: 0, piuIDR: 0, piuEGP: 0, prod: {} };
+    S.sales.forEach(function (s) {
+      if (k !== 'all' && (num(s.klot) || 1) !== k) return;
+      st.n++;
+      var pd = paidOf(s), rm = remOf(s);
+      if (s.cur === 'IDR') { st.inIDR += pd; st.piuIDR += rm; } else { st.inEGP += pd; st.piuEGP += rm; }
+      var p = profitOf(s) || 0;
+      st.est += p; st.real += realizedOf(s);
+      var key = s.product || 'Lainnya';
+      st.prod[key] = (st.prod[key] || 0) + p;
+    });
+    return st;
+  }
+  function eqRp(egp) { return S.kurs ? ' (sekitar ' + fIDR(egp * S.kurs) + ')' : ''; }
   function updateHero() {
-    var c = totals(), hr = new Date().getHours();
+    var k = S.klot || 1, st = kloStat(k), hr = new Date().getHours();
     var sap = hr < 11 ? 'pagi' : hr < 15 ? 'siang' : hr < 18 ? 'sore' : 'malam';
-    $('h-hello').textContent = 'Selamat ' + sap + ', Babeehh';
-    var i = $('h-idr'), e = $('h-egp');
-    i.textContent = fIDR(c.kasIDR); i.className = c.kasIDR < 0 ? 'neg' : '';
-    e.textContent = fEGP(c.kasEGP); e.className = c.kasEGP < 0 ? 'neg' : '';
-    var has = c.piuIDR > EPS || c.piuEGP > EPS;
+    $('h-hello').textContent = 'Selamat ' + sap + ', Babeehh | Kloter ' + k;
+    $('h-idr').textContent = fIDR(st.inIDR); $('h-idr').className = '';
+    $('h-egp').textContent = fEGP(st.inEGP); $('h-egp').className = '';
+    var has = st.piuIDR > EPS || st.piuEGP > EPS;
     $('h-dot').className = 'dot' + (has ? '' : ' ok');
-    $('h-piu').textContent = has
-      ? 'Belum dibayar pelanggan: ' + (c.piuIDR > EPS ? fIDR(c.piuIDR) : '') + (c.piuIDR > EPS && c.piuEGP > EPS ? ' + ' : '') + (c.piuEGP > EPS ? fEGP(c.piuEGP) : '')
-      : 'Semua pelanggan sudah lunas';
+    $('h-piu').textContent = 'Untung kloter ' + k + ': ' + fEGP(st.real) + eqRp(st.real) + (has ? '  |  Belum dibayar: ' + (st.piuIDR > EPS ? fIDR(st.piuIDR) : '') + (st.piuIDR > EPS && st.piuEGP > EPS ? ' + ' : '') + (st.piuEGP > EPS ? fEGP(st.piuEGP) : '') : '');
   }
   function weekChart() {
     var days = [], t = new Date();
@@ -781,7 +807,7 @@
     if (TAB === 'ringkasan') renderRingkasan();
     else if (TAB === 'jual') renderJual();
     else if (TAB === 'tagihan') renderTagihan();
-    else if (TAB === 'kas') renderKas();
+    else if (TAB === 'kloter') renderKloter();
   }
 
   /* ---------- aksi ---------- */
@@ -831,6 +857,7 @@
     else if (act === 'del-conv') ask('Hapus pencairan?', 'Kas rupiah dan pound akan ikut berubah.', function () { del('convs', id); });
     else if (act === 'del-out') ask('Hapus catatan ambil untung?', 'Saldo kas akan ikut berubah.', function () { del('outs', id); });
     else if (act === 'del-cash') ask('Hapus kas lain?', 'Saldo kas akan ikut berubah.', function () { del('cash', id); });
+    else if (act === 'copy-klot') showText('Daftar kloter ' + b.dataset.k, listText(num(b.dataset.k)));
     else if (act === 'add-conv') openConv();
     else if (act === 'new-klot') ask('Mulai kloter ' + ((S.klot || 1) + 1) + '?', 'Saldo mesin kembali penuh (' + nf0.format(MESIN_CAP) + ') untuk kloter baru. Order lama tetap di kloter sebelumnya.', function () { saveKlot((S.klot || 1) + 1).then(function () { toast('Kloter ' + S.klot + ' dimulai'); render(); }); });
     else if (act === 'add-out') openOut();
