@@ -4,7 +4,9 @@
   var CFG = {};
   try { CFG = JSON.parse($('cfg').textContent) || {}; } catch (e) { CFG = {}; }
   window.BABEH_CFG = CFG;
-  var WA = CFG.wa || '6285219662235';
+  var WA = CFG.wa || '6285219662235', WA2 = CFG.wa2 || '201554332398';
+  var PR = window.BABEH_PRICES || [];
+  var priceOf = function (n) { for (var i = 0; i < PR.length; i++) if (PR[i][0] === n) return PR[i]; return null; };
   var fmtStamp = function (iso) {
     if (!iso) return '';
     try { return new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso)); } catch (e) { return ''; }
@@ -38,6 +40,31 @@
     $(p + '-pay-cash').addEventListener('change', sync);
     sync();
   });
+
+  /* daftar harga + pilihan nominal */
+  (function () {
+    var sel = $('pu-nominal'), t = $('ptable');
+    PR.forEach(function (r) {
+      var o2 = document.createElement('option'); o2.value = r[0]; o2.textContent = 'Pulsa ' + r[0] + '  (' + r[1] + ' LE / ' + r[2] + 'K)'; sel.appendChild(o2);
+      var b = document.createElement('button'); b.type = 'button'; b.dataset.n = r[0];
+      var n = document.createElement('b'); n.textContent = r[0];
+      var sp = document.createElement('span'); sp.textContent = r[1] + ' LE / ' + r[2] + 'K';
+      b.appendChild(n); b.appendChild(sp); t.appendChild(b);
+    });
+    t.addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-n]'); if (!b) return;
+      showTab('pulsa'); sel.value = b.dataset.n; priceHint();
+      $('pesan').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  })();
+  function priceHint() {
+    var r = priceOf(Number($('pu-nominal').value)), h = $('pu-price');
+    if (!r) { h.textContent = ''; return; }
+    h.textContent = $('pu-cur-egp').checked ? 'Harga: ' + r[1] + ' LE' : 'Harga: Rp ' + r[2] + '.000 (' + r[2] + 'K)';
+  }
+  $('pu-nominal').addEventListener('change', priceHint);
+  $('pu-cur-idr').addEventListener('change', priceHint);
+  $('pu-cur-egp').addEventListener('change', priceHint);
 
   /* pilihan kartu */
   var sim = '';
@@ -83,19 +110,20 @@
     lastText = text;
     $('r-text').textContent = text;
     $('r-send').href = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(text);
+    $('r-send2').href = 'https://wa.me/' + WA2 + '?text=' + encodeURIComponent(text);
     $('result').hidden = false;
     $('result').scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
   $('f-pulsa').addEventListener('submit', function (e) {
     e.preventDefault(); $('pu-err').hidden = true;
-    var nama = $('pu-nama').value.trim(), no = $('pu-nomor').value.trim(), nom = $('pu-nominal').value.trim();
+    var nama = $('pu-nama').value.trim(), no = $('pu-nomor').value.trim(), nom = Number($('pu-nominal').value);
     if (!nama) return fail('pu', 'Isi nama dulu ya.');
     if (!sim) return fail('pu', 'Pilih dulu kartunya: WE, Vodafone, Etisalat, atau Orange.');
     if (digits(no).length < 8) return fail('pu', 'Nomor tujuan belum lengkap. Cek lagi ya.');
-    if (!nom) return fail('pu', 'Isi nominal pulsa yang mau dibeli.');
+    if (!nom) return fail('pu', 'Pilih nominal pulsa yang mau dibeli.');
     if (!checkPay('pu')) return;
-    showResult('Halo Babeh Cell, saya mau order Pulsa.\nNama: ' + nama + '\nKartu: ' + sim + '\nNomor tujuan: ' + no + '\nNominal: ' + nom + '\nPembayaran: ' + payText('pu'));
+    showResult('Halo Babeh Cell, saya mau order Pulsa.\nNama: ' + nama + '\nKartu: ' + sim + '\nNomor tujuan: ' + no + '\nNominal: Pulsa ' + nom + '\nHarga: ' + (priceOf(nom) ? ($('pu-cur-egp').checked ? priceOf(nom)[1] + ' LE' : priceOf(nom)[2] + 'K') : '-') + '\nPembayaran: ' + payText('pu'));
   });
 
   $('f-wifi').addEventListener('submit', function (e) {
@@ -126,8 +154,8 @@
   });
 
   /* kalkulator kurs */
-  var kurs = Number(CFG.kurs) || 0, fee = Number(CFG.fee) || 0;
-  if (CFG.updatedAt && kurs > 0) $('k-stamp').textContent = 'Kurs diperbarui ' + fmtStamp(CFG.updatedAt) + '.';
+  var kursJt = Number(CFG.kursJt) || 0, kurs = kursJt > 0 ? 1000000 / kursJt : 0, fee = Number(CFG.fee) || 0;
+  if (CFG.updatedAt && kursJt > 0) $('k-stamp').textContent = 'Kurs diperbarui ' + fmtStamp(CFG.updatedAt) + '.';
   if (kurs > 0) {
     $('calc-on').hidden = false; $('calc-off').hidden = true;
     var nf = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
@@ -135,7 +163,7 @@
       var egp = parseFloat(String($('k-egp').value).replace(',', '.')) || 0;
       var sub = egp * kurs, total = egp > 0 ? sub + fee : 0;
       $('k-total').textContent = 'Rp ' + nf.format(Math.round(total));
-      $('k-detail').textContent = egp > 0 ? 'Kurs Rp ' + nf.format(kurs) + ' per 1 EGP' + (fee ? ' + biaya admin Rp ' + nf.format(fee) : '') : '';
+      $('k-detail').textContent = egp > 0 ? 'Kurs: Rp 1 juta = ' + nf.format(kursJt) + ' EGP' + (fee ? ' + biaya admin Rp ' + nf.format(fee) : '') : '';
       var txt = 'Halo Babeh Cell, saya mau ' + $('k-svc').value + ' sebesar ' + egp + ' EGP (total Rp ' + nf.format(Math.round(total)) + ').';
       $('k-order').href = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(txt);
     };

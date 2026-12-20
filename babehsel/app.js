@@ -101,6 +101,25 @@
     } catch (e) { toast(failMsg(e)); }
   }
 
+  /* ---------- daftar harga pulsa: nominal -> [modal mesin (EGP), harga LE, harga K] ---------- */
+  var MESIN_CAP = 2500;
+  var PRICES = { 5: [7.2, 15, 5], 7: [10, 20, 7], 10: [14.3, 25, 9], 15: [21.5, 33, 12], 20: [28.6, 40, 15], 25: [35.8, 48, 17], 29: [41.43],
+    30: [42.9, 55, 20], 35: [50, 63, 23], 40: [57.2, 70, 25], 45: [null, 78, 28], 50: [71.5, 85, 31], 58: [82.86], 60: [85.8, 100, 36],
+    65: [null, 108, 39], 70: [100, 115, 42], 75: [null, 123, 45], 80: [114.3, 130, 47], 90: [128.7, 145, 53], 100: [143, 160, 58],
+    105: [150, 168, 61], 110: [157.2, 175, 64], 120: [172, 190, 69], 130: [185.9, 205, 75], 150: [214.3, 235, 85], 200: [285.8, 315, 115],
+    250: [357.5], 260: [null, 407, 148], 300: [428.6], 675: [964.31] };
+  function isPulsaType(s) { return /pulsa|shofi/i.test(String(s || '')); }
+  function priceRow(n) {
+    if (!(n > 0)) return null;
+    var r = PRICES[n];
+    return { modal: r && r[0] != null ? r[0] : Math.round(n / 0.7 * 100) / 100, le: r ? (r[1] || 0) : 0, k: r ? (r[2] || 0) : 0, listed: !!r };
+  }
+  function mesinStats() {
+    var used = 0;
+    S.sales.forEach(function (s) { if ((num(s.klot) || 1) === (S.klot || 1) && isPulsaType(s.product)) used += num(s.modal); });
+    return { used: used, cap: MESIN_CAP, sisa: MESIN_CAP - used };
+  }
+
   /* ---------- perhitungan ---------- */
   function paidOf(s) { return (s.payments || []).reduce(function (a, p) { return a + num(p.amount); }, 0); }
   function remOf(s) { return Math.max(0, num(s.price) - paidOf(s)); }
@@ -272,7 +291,7 @@
 
   /* ---------- catat cepat ---------- */
   var SIMS = ['WE', 'Vodafone', 'Etisalat', 'Orange'];
-  var Q = { sim: '', svc: '', method: 'tf', paid: true, cur: 'IDR' };
+  var Q = { sim: '', svc: '', method: 'tf', paid: true, cur: 'IDR', priceAuto: true };
   function chipRow(el, items, key) {
     el.innerHTML = items.map(function (x) { return '<button type="button" data-v="' + esc(x) + '" class="' + (Q[key] === x ? 'on' : '') + '">' + esc(x) + '</button>'; }).join('');
   }
@@ -293,11 +312,23 @@
     $('q-price-label').textContent = c === 'IDR' ? 'Dibayar pelanggan (Rp)' : 'Dibayar pelanggan (EGP)';
     $('q-price').placeholder = c === 'IDR' ? 'Contoh: 85k' : 'Contoh: 200';
   }
+  function curSvc() { return $('q-svc-other').value.trim() || Q.svc; }
+  function applyList() {
+    var el = $('q-list'), n = buyNum();
+    if (!isPulsaType(curSvc()) || n == null) { el.textContent = ''; return; }
+    var r = priceRow(n);
+    el.textContent = (r.listed && (r.le || r.k) ? 'Harga list: ' + (r.le ? r.le + ' LE' : '-') + ' / ' + (r.k ? r.k + 'K' : '-') + '  |  ' : 'Belum ada di daftar harga  |  ') + 'Mesin berkurang ' + fEGP(r.modal).replace(' EGP', '');
+    if (Q.priceAuto) {
+      if (Q.cur === 'IDR' && r.k) $('q-price').value = r.k + 'k';
+      else if (Q.cur === 'EGP' && r.le) $('q-price').value = String(r.le);
+    }
+  }
   function buyNum() { var t = $('q-buy').value.trim().replace(',', '.'); return /^\d+(\.\d+)?$/.test(t) ? parseFloat(t) : null; }
   function modalFor(egp) {
     var mi = $('q-modal').value.trim();
     if (mi !== '') return { v: num(mi.replace(',', '.')), known: true };
     var bn = buyNum();
+    if (bn != null && isPulsaType(curSvc())) return { v: priceRow(bn).modal, known: true };
     if (bn != null) return { v: bn, known: true };
     return { v: egp, known: false };
   }
@@ -313,10 +344,10 @@
       (m.known ? 'Untung ' + fEGP(profit) + (Q.cur === 'IDR' ? eq : '') : 'Isi modal (EGP) supaya untung terhitung');
   }
   function openQuick() {
-    Q = { sim: '', svc: '', method: 'tf', paid: true, cur: 'IDR' };
+    Q = { sim: '', svc: '', method: 'tf', paid: true, cur: 'IDR', priceAuto: true };
     setQCur('IDR');
     $('q-name').value = ''; $('q-phone').value = ''; $('q-price').value = ''; $('q-modal').value = ''; $('q-buy').value = ''; $('q-svc-other').value = '';
-    $('q-kl').textContent = S.klot || 1;
+    $('q-kl').textContent = S.klot || 1; applyList();
     chipRow($('q-sims'), SIMS, 'sim'); chipRow($('q-svcs'), productList(), 'svc');
     document.querySelectorAll('#q-method button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === 'tf'); });
     document.querySelectorAll('#q-paid button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === '1'); });
@@ -329,7 +360,7 @@
   });
   $('q-svcs').addEventListener('click', function (e) {
     var b = e.target.closest('button[data-v]'); if (!b) return;
-    Q.svc = b.dataset.v; $('q-svc-other').value = ''; chipRow($('q-svcs'), productList(), 'svc');
+    Q.svc = b.dataset.v; $('q-svc-other').value = ''; chipRow($('q-svcs'), productList(), 'svc'); applyList(); syncQuick();
   });
   $('q-method').addEventListener('click', function (e) {
     var b = e.target.closest('button[data-v]'); if (!b) return; Q.method = b.dataset.v;
@@ -339,9 +370,11 @@
     var b = e.target.closest('button[data-v]'); if (!b) return; Q.paid = b.dataset.v === '1';
     document.querySelectorAll('#q-paid button').forEach(function (x) { x.classList.toggle('on', x === b); });
   });
-  ['q-price', 'q-modal', 'q-buy'].forEach(function (id) { $(id).addEventListener('input', syncQuick); });
+  $('q-price').addEventListener('input', function () { Q.priceAuto = false; syncQuick(); });
+  ['q-modal'].forEach(function (id) { $(id).addEventListener('input', syncQuick); });
+  ['q-buy', 'q-svc-other'].forEach(function (id) { $(id).addEventListener('input', function () { applyList(); syncQuick(); }); });
   $('q-klnew').addEventListener('click', function () { saveKlot((S.klot || 1) + 1); $('q-kl').textContent = S.klot; toast('Kloter ' + S.klot + ' dimulai'); });
-  $('q-cur').addEventListener('click', function (e) { var b = e.target.closest('button[data-v]'); if (b) { setQCur(b.dataset.v); syncQuick(); } });
+  $('q-cur').addEventListener('click', function (e) { var b = e.target.closest('button[data-v]'); if (b) { setQCur(b.dataset.v); Q.priceAuto = true; $('q-price').value = ''; applyList(); syncQuick(); } });
   async function saveQuick(again) {
     var name = $('q-name').value.trim(), price = parseMoney($('q-price').value, Q.cur);
     var svc = $('q-svc-other').value.trim() || Q.svc;
@@ -488,7 +521,13 @@
     var h = '';
     if (!k) h += '<div class="banner" style="margin:0 0 10px">Isi <b>Kurs hari ini</b> di pojok atas supaya untung penjualan rupiah bisa dihitung.</div>';
     else if (c.noKurs) h += '<div class="banner" style="margin:0 0 10px">Ada ' + c.noKurs + ' penjualan rupiah tanpa kurs, untungnya belum terhitung.</div>';
-    h += '<div class="grid">' +
+    var ms = mesinStats(), mp = Math.max(0, Math.min(100, ms.sisa / ms.cap * 100));
+    h += '<div class="card mesin"><div class="kt"><span>Saldo mesin | Kloter ' + (S.klot || 1) + '</span><span class="' + (ms.sisa < 0 ? 'neg' : '') + '">' + nf0.format(Math.round(ms.sisa)) + ' sisa</span></div>' +
+      '<div class="kb' + (mp < 12 ? ' low' : '') + '"><i style="width:' + mp + '%"></i></div>' +
+      '<div class="km"><span>Terpakai ' + nf0.format(Math.round(ms.used)) + ' dari ' + nf0.format(ms.cap) + '</span><span style="flex:1"></span>' +
+      '<button class="mini' + (mp < 12 ? ' pri' : '') + '" data-act="new-klot">Isi lagi (kloter baru)</button></div>' +
+      (mp < 12 ? '<p class="warn" style="margin-top:6px;font-size:13px;font-weight:600">Saldo mesin hampir habis. Isi lagi ya.</p>' : '') + '</div>';
+    h += '<div class="grid" style="margin-top:10px">' +
       stat('Belum dibayar pelanggan', (c.piuIDR > EPS ? fIDR(c.piuIDR) : '') + (c.piuIDR > EPS && c.piuEGP > EPS ? '<br>' : '') + (c.piuEGP > EPS ? fEGP(c.piuEGP) : '') + (c.piuIDR <= EPS && c.piuEGP <= EPS ? 'Nol' : ''), 'Lihat tab Tagihan', (c.piuIDR > EPS || c.piuEGP > EPS) ? 'warn' : 'pos') +
       stat('Rata-rata kurs cairin', avgKurs ? nf0.format(Math.round(JT / avgKurs)) + ' EGP' : '-', avgKurs ? 'per Rp 1 jt, dari ' + S.convs.length + ' pencairan' : 'Belum ada pencairan') +
       '</div>';
@@ -793,6 +832,7 @@
     else if (act === 'del-out') ask('Hapus catatan ambil untung?', 'Saldo kas akan ikut berubah.', function () { del('outs', id); });
     else if (act === 'del-cash') ask('Hapus kas lain?', 'Saldo kas akan ikut berubah.', function () { del('cash', id); });
     else if (act === 'add-conv') openConv();
+    else if (act === 'new-klot') ask('Mulai kloter ' + ((S.klot || 1) + 1) + '?', 'Saldo mesin kembali penuh (' + nf0.format(MESIN_CAP) + ') untuk kloter baru. Order lama tetap di kloter sebelumnya.', function () { saveKlot((S.klot || 1) + 1).then(function () { toast('Kloter ' + S.klot + ' dimulai'); render(); }); });
     else if (act === 'add-out') openOut();
     else if (act === 'add-cash') openCash();
     else if (act === 'export') exportCsv();
