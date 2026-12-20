@@ -1,0 +1,21 @@
+@font-face{font-family:Montserrat;font-weight:600;src:url(/node_modules/@fontsource/montserrat/files/montserrat-latin-600-normal.woff2)}
+@font-face{font-family:Montserrat;font-weight:700;src:url(/node_modules/@fontsource/montserrat/files/montserrat-latin-700-normal.woff2)}
+@font-face{font-family:Montserrat;font-weight:800;src:url(/node_modules/@fontsource/montserrat/files/montserrat-latin-800-normal.woff2)}
+@font-face{font-family:Montserrat;font-weight:900;src:url(/node_modules/@fontsource/montserrat/files/montserrat-latin-900-normal.woff2)}
+@font-face{font-family:Montserrat;font-weight:300;src:url(/node_modules/@fontsource/montserrat/files/montserrat-latin-300-normal.woff2)}
+@font-face{font-family:Orbitron;font-weight:700;src:url(/node_modules/@fontsource/orbitron/files/orbitron-latin-700-normal.woff2)}
+@font-face{font-family:Orbitron;font-weight:900;src:url(/node_modules/@fontsource/orbitron/files/orbitron-latin-900-normal.woff2)}
+html,body{margin:0;background:#000;overflow:hidden}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;background:#000;font-family:Montserrat,sans-serif;color:#fff}
+#bg,#bg2,#gl,#ui,#vig,#grain,#flash,#wipe{position:absolute;left:0;top:0;width:1080px;height:1920px}
+#vig{pointer-events:none;background:radial-gradient(ellipse at 50% 48%,rgba(0,0,0,0) 45%,rgba(2,4,20,.75) 100%)}
+#grain{pointer-events:none;opacity:.07;mix-blend-mode:overlay;background-size:256px 256px}
+#flash{background:#fff;opacity:0;pointer-events:none}
+#wipe{opacity:0;pointer-events:none;background:linear-gradient(100deg,transparent 40%,rgba(120,180,255,.0) 44%,rgba(255,255,255,.95) 50%,rgba(120,180,255,.0) 56%,transparent 60%);mix-blend-mode:screen}
+.t{position:absolute;left:0;width:1080px;text-align:center;font-weight:900;text-transform:uppercase;line-height:.95;opacity:0;will-change:transform,opacity;letter-spacing:-1px}
+.t span{display:block}
+.glowtxt{text-shadow:0 0 40px rgba(31,107,255,.95),0 0 90px rgba(31,107,255,.6),0 6px 0 rgba(3,8,40,.6)}
+.grad{text-shadow:none!important;background:linear-gradient(90deg,#37c8ff,#7aa5ff 45%,#b58aff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 22px rgba(60,120,255,.8))}
+.tech{font-family:Orbitron,Montserrat;font-weight:700;letter-spacing:6px}
+.plate{position:absolute;opacity:0;border-radius:44px;background:linear-gradient(160deg,rgba(18,44,150,.78),rgba(7,14,58,.86));border:3px solid rgba(90,150,255,.85);box-shadow:0 0 60px rgba(31,107,255,.55),inset 0 0 40px rgba(60,120,255,.25);backdrop-filter:blur(6px);will-change:transform,opacity}
+.mono{font-family:Montserrat;font-weight:800;letter-spacing:0}
