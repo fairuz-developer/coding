@@ -264,8 +264,8 @@ function s3(t) {
   const angry = 1 + 0.08 * outBack(prog(t, 10.55, 0.25));
   const tq = onTwos(t);
   drawChar(g, I.emak_angry, { x: 540 + (t > 9.7 && t < 11.1 ? (rnd(Math.floor(t * 24)) - 0.5) * 16 : 0), y: 1330, h: 1060 * grow * angry, neck: 0.42, sway: Math.sin(tq * 3) * 0.005, tilt: Math.sin(tq * 5) * 0.025 });
-  const fade = g.createLinearGradient(0, 1050, 0, 1400); fade.addColorStop(0, 'rgba(14,5,30,0)'); fade.addColorStop(1, 'rgba(14,5,30,1)');
-  g.fillStyle = fade; g.fillRect(0, 1050, W, 350); g.fillStyle = '#0e051e'; g.fillRect(0, 1400, W, 520);
+  const fade = g.createLinearGradient(0, 1010, 0, 1322); fade.addColorStop(0, 'rgba(14,5,30,0)'); fade.addColorStop(1, 'rgba(14,5,30,1)');
+  g.fillStyle = fade; g.fillRect(0, 1010, W, 312); g.fillStyle = '#0e051e'; g.fillRect(0, 1322, W, 598);
   if (t < STONE) {
     ground(540, 1800, 150, 0.6);
     drawChar(g, I.router, { x: 540 + Math.sin(t * 46) * 6, y: 1805, h: 610, sway: Math.sin(t * 20) * 0.01 });
@@ -397,7 +397,7 @@ function s5(t) {
     } else bubble(r.m, r.y, t);
   }
   g.restore(); g.restore(); g.restore();
-  badge(t, '⚡ FAST RESPON', 378, 16.78, -0.035);
+  badge(t, '🚀 FAST RESPON', 378, 16.78, -0.035);
   if (t < 20.1) badge(t, '📶 TAJDID WIFI & IDHOFI', 1660, 17.9, 0.028);
   else badge(t, '💵 CASH KHUSUS ASYIR', 1660, 20.1, -0.025);
   flash(t, S5, 0.25);
