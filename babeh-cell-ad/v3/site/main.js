@@ -1,6 +1,14 @@
 import { W, H, clamp, lerp, prog, outCubic, inOut, outBack, rnd, onTwos, loadImg, rr, text, silver, slam, pop, speedLines, sunburst, sparkle, drawChar, charPoint, captions } from './lib.js';
 
-const g = document.getElementById('c').getContext('2d');
+// ?k=2 renders natively at 2160×3840. Scenes keep drawing in 1080×1920 units.
+const K = Number(new URLSearchParams(location.search).get('k') || 1);
+const cv = document.getElementById('c'); cv.width = 1080 * K; cv.height = 1920 * K;
+const g = cv.getContext('2d');
+// shadows ignore the canvas transform, so scale them by hand
+for (const p of ['shadowBlur', 'shadowOffsetX', 'shadowOffsetY']) {
+  const d = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, p);
+  Object.defineProperty(g, p, { get: () => d.get.call(g) / K, set: (v) => d.set.call(g, v * K) });
+}
 const names = ['call', 'router', 'reach', 'stone', 'eureka', 'fake', 'emak_talk', 'emak_freeze', 'emak_angry', 'emak_tease', 'logo', 'qr_group'];
 const I = {};
 await Promise.all(names.map(async (n) => (I[n] = await loadImg(`./img/${n}.png`))));
@@ -15,8 +23,9 @@ const FREEZE = 2.75, LOGO_SLAM = 14.06;
 
 // blurred copies of the room for backdrops
 function graded(img, filter) {
-  const c = document.createElement('canvas'); c.width = 1080; c.height = 1920;
-  const x = c.getContext('2d'); x.filter = filter; x.drawImage(img, -30, -54, 1140, 2028); return c;
+  const c = document.createElement('canvas'); c.width = 1080 * K; c.height = 1920 * K;
+  const x = c.getContext('2d'); x.filter = filter.replace(/([\d.]+)px/, (_, n) => `${n * K}px`); x.imageSmoothingQuality = 'high';
+  x.drawImage(img, -30 * K, -54 * K, 1140 * K, 2028 * K); return c;
 }
 const ROOM_BLUR = graded(I.room, 'blur(9px) brightness(0.8)');
 const ROOM_DARK = graded(I.room, 'blur(22px) brightness(0.28) grayscale(0.9)');
@@ -68,7 +77,7 @@ function glitch(t, amount) {
   const f = Math.floor(t * 16);
   for (let i = 0; i < 9; i++) {
     const y = rnd(i + f * 13) * 1850, h = 12 + rnd(i * 5 + f) * 80, dx = (rnd(i * 9 + f) - 0.5) * 190 * amount;
-    g.drawImage(g.canvas, 0, y, W, h, dx, y, W, h);
+    g.drawImage(g.canvas, 0, y * K, W * K, h * K, dx, y, W, h);
     g.fillStyle = i % 2 ? 'rgba(0,255,230,.12)' : 'rgba(255,0,90,.12)'; g.fillRect(dx, y, W, h);
   }
 }
@@ -507,7 +516,7 @@ function s7(t) {
 
 const SCENES = [[S1, s1], [S2, s2], [S3, s3], [S4, s4], [S5, s5], [S6, s6], [S7, s7]];
 function frame(t) {
-  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingQuality = 'high';
+  g.setTransform(K, 0, 0, K, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingQuality = 'high';
   let i = SCENES.length - 1; while (t < SCENES[i][0]) i--;
   g.save(); SCENES[i][1](t); g.restore();
   header(t); footer(t);

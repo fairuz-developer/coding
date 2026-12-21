@@ -4,3 +4,6 @@ shots/
 babeh-cell-ad/node_modules/
 babeh-cell-ad/frames/
 babeh-cell-ad/shots/
+# large renders, rebuilt from the sources
+babeh-cell-ad/*/out/*_4K.mp4
+babeh-cell-ad/*/out/*_HD.mp4
