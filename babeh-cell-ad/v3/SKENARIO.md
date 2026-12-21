@@ -43,3 +43,17 @@ ffmpeg -y -framerate 30 -i frames/f_%05d.jpg -i audio/mix.wav -t 38.5 -c:v libx2
   -maxrate 12M -bufsize 24M -pix_fmt yuv420p -af "volume=-3.5dB,alimiter=limit=0.55:attack=2:release=40:level=disabled" \
   -c:a aac -b:a 224k -ar 44100 -movflags +faststart out/BABEH_CELL_Emak_Mau_Ngomong_9x16.mp4
 ```
+
+## Versi 4K dan 1080p HD
+Setelah server jalan dan `audio/mix.wav` ada:
+```bash
+K=2 node v3/render.mjs 0 1155     # frame 2160×3840 ke v3/frames
+cd v3
+# 4K. Untuk 1080p HD: tambahkan 1080:1920: tepat setelah "scale="
+ffmpeg -y -framerate 30 -i frames/f_%05d.jpg -i audio/mix.wav -t 38.5 \
+  -vf "scale=flags=lanczos:in_color_matrix=bt601:in_range=pc:out_color_matrix=bt709:out_range=tv,format=yuv420p" \
+  -c:v libx264 -preset slow -profile:v high -crf 17 -maxrate 14M -bufsize 28M \
+  -colorspace bt709 -color_primaries bt709 -color_trc bt709 \
+  -af "volume=-3.5dB,alimiter=limit=0.55:attack=2:release=40:level=disabled" \
+  -c:a aac -b:a 256k -ar 44100 -movflags +faststart out/BABEH_CELL_Emak_Mau_Ngomong_4K.mp4
+```
