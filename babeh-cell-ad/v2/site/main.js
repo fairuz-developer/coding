@@ -5,7 +5,7 @@ const names = ['panic', 'confused', 'broke', 'eureka', 'jump', 'thumbs', 'taxi',
 const I = {};
 await Promise.all(names.map(async (n) => (I[n] = await loadImg(`./img/${n}.png`))));
 I.bg = await loadImg('./img/bg.jpg');
-await Promise.all(['700 40px Montserrat', '800 40px Montserrat', '900 40px Montserrat', '400 40px Bangers'].map((f) => document.fonts.load(f)));
+await Promise.all(['300 40px Montserrat', '700 40px Montserrat', '800 40px Montserrat', '900 40px Montserrat', '400 40px Bangers'].map((f) => document.fonts.load(f)));
 
 // pre-graded copies of the street, so scenes can cross-fade between moods
 function graded(filter) {
@@ -34,6 +34,30 @@ function vignette(a = 0.45) {
   g.fillStyle = v; g.fillRect(0, 0, W, H);
 }
 function ground(x, y, rx, a = 0.35) { g.fillStyle = `rgba(30,12,6,${a})`; g.beginPath(); g.ellipse(x, y, rx, rx * 0.16, 0, 0, 7); g.fill(); }
+
+// TikTok handle in a light (thin) weight, with only a soft shadow so it stays slim
+function handle(x, y, size = 46) {
+  g.save();
+  g.font = `300 ${size}px Montserrat, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.letterSpacing = '1px';
+  g.shadowColor = 'rgba(0,0,0,.9)'; g.shadowBlur = 9; g.shadowOffsetY = 2; g.fillStyle = '#fff';
+  g.fillText('tiktok:babehh.cell', x, y);
+  g.restore();
+}
+// brand header on every scene: logo on top, handle under it
+function header(t) {
+  // it steps aside while the big logo is on screen (eureka slam and the closing card)
+  const a = t >= 30.2 ? 0 : t >= 16.47 && t < 18.2 ? 1 - prog(t, 16.47, 0.12) : 1;
+  if (a <= 0) return;
+  g.save(); g.globalAlpha = a;
+  const sc = g.createLinearGradient(0, 0, 0, 340); sc.addColorStop(0, 'rgba(0,0,0,.6)'); sc.addColorStop(0.72, 'rgba(0,0,0,.42)'); sc.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = sc; g.fillRect(0, 0, W, 340);
+  const y = 140, r = 76;
+  g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 24; g.shadowOffsetY = 8; g.fillStyle = '#0a0a0c'; g.beginPath(); g.arc(540, y, r + 6, 0, 7); g.fill(); g.restore();
+  g.save(); g.beginPath(); g.arc(540, y, r, 0, 7); g.clip(); g.drawImage(I.logo, 182, 170, 700, 700, 540 - r, y - r, r * 2, r * 2); g.restore();
+  g.strokeStyle = 'rgba(235,240,250,.9)'; g.lineWidth = 4; g.beginPath(); g.arc(540, y, r + 3, 0, 7); g.stroke();
+  handle(540, 260);
+  g.restore();
+}
 
 // heartbeat of the data plan: beeps, flat-lines, then comes back to life
 function ecg(t, y, beats, flatFrom, color, alpha = 1, amp = 1) {
@@ -114,9 +138,9 @@ function s1(t) {
   const fade = g.createLinearGradient(0, 1250, 0, 1920); fade.addColorStop(0, 'rgba(12,0,4,0)'); fade.addColorStop(0.5, 'rgba(12,0,4,.86)'); g.fillStyle = fade; g.fillRect(0, 1250, W, 670);
 
   const s = t < 0.25 ? lerp(1.06, 1, outBack(prog(t, 0, 0.25))) : 1 + 0.025 * Math.sin(t * 16);
-  text(g, 'KUOTA LO', 540, 215, { font: 'Bangers', weight: 400, size: 150, fill: '#fff', stroke: '#14040a', sw: 26, scale: s, rot: -0.04 });
-  text(g, 'SEKARAT?!', 540, 385, { font: 'Bangers', weight: 400, size: 235, fill: '#ffe14d', stroke: '#14040a', sw: 34, stroke2: '#fff', sw2: 54, scale: s, rot: -0.04 });
-  text(g, 'HAH?!', 860, 640, { font: 'Bangers', weight: 400, size: 150, fill: '#fff', stroke: '#14040a', sw: 24, scale: t < 1.7 ? slam(t, 0.79) : 0, rot: 0.2 });
+  text(g, 'KUOTA LO', 540, 368, { font: 'Bangers', weight: 400, size: 135, fill: '#fff', stroke: '#14040a', sw: 26, scale: s, rot: -0.04 });
+  text(g, 'SEKARAT?!', 540, 522, { font: 'Bangers', weight: 400, size: 215, fill: '#ffe14d', stroke: '#14040a', sw: 34, stroke2: '#fff', sw2: 54, scale: s, rot: -0.04 });
+  text(g, 'HAH?!', 860, 720, { font: 'Bangers', weight: 400, size: 150, fill: '#fff', stroke: '#14040a', sw: 24, scale: t < 1.7 ? slam(t, 0.79) : 0, rot: 0.2 });
 
   if (t < 2.39) phoneAlert(t, 0.45, 1275, { icon: '⚠️', color: '#e8303f', title: 'Paket Internet', body: 'Sisa kuota: ' + (t < 0.9 ? '12' : t < 1.5 ? '7' : '3') + ' MB' });
   else text(g, '3 MB!!', 540, 1240, { font: 'Bangers', weight: 400, size: 290, fill: '#fff', stroke: '#c4071f', sw: 40, scale: slam(t, 2.39, 3), rot: 0.06 });
@@ -170,7 +194,7 @@ function s2(t) {
   blink(g, t, I.confused, o, CONF_EYES, '#e2a06c', [4.9, 6.1, 7.4]);
   dust(tm);
 
-  card(t, 6.35, 250, 520, -0.07, () => {
+  card(t, 6.35, 250, 590, -0.07, () => {
     g.save(); rr(g, -190, -145, 380, 215, 26); g.clip();
     g.fillStyle = '#dfe6dc'; g.fillRect(-190, -145, 380, 215);
     g.strokeStyle = '#fff'; g.lineWidth = 22; for (const [a, b, c, d] of [[-190, -60, 190, -90], [-190, 30, 190, 10], [-90, -145, -40, 70], [80, -145, 120, 70]]) { g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); }
@@ -178,7 +202,7 @@ function s2(t) {
     spinner(0, -38, 58, t); g.restore();
     text(g, 'Maps: memuat…', 0, 118, { size: 40, fill: '#14161c' });
   });
-  card(t, 7.8, 835, 640, 0.08, () => {
+  card(t, 7.8, 835, 710, 0.08, () => {
     g.fillStyle = '#d7dbe6'; rr(g, -180, -120, 360, 110, 34); g.fill();
     text(g, 'Otw ya!', -10, -66, { size: 46, fill: '#14161c' });
     g.strokeStyle = '#6b7080'; g.lineWidth = 7; g.beginPath(); g.arc(135, 36, 26, 0, 7); g.stroke();
@@ -188,10 +212,10 @@ function s2(t) {
   });
   if (freeze > 0) {
     speedLines(g, 8.4, 540, 800, 'rgba(255,255,255,.22)', 60, 560, freeze);
-    g.save(); g.globalAlpha = freeze; spinner(540, 355, 95, t); g.restore();
-    text(g, 'B U F F E R I N G . . .', 540, 490, { size: 50, fill: '#fff', stroke: '#101014', sw: 12, alpha: freeze });
+    g.save(); g.globalAlpha = freeze; spinner(540, 470, 90, t); g.restore();
+    text(g, 'B U F F E R I N G . . .', 540, 600, { size: 50, fill: '#fff', stroke: '#101014', sw: 12, alpha: freeze });
   }
-  text(g, 'MANA LAGI DI JALAN…', 540, 205, { font: 'Bangers', weight: 400, size: 92, fill: '#fff', stroke: '#1a0e08', sw: 20, scale: pop(t, 4.25), rot: -0.02 });
+  text(g, 'MANA LAGI DI JALAN…', 540, 352, { font: 'Bangers', weight: 400, size: 92, fill: '#fff', stroke: '#1a0e08', sw: 20, scale: pop(t, 4.25), rot: -0.02 });
   vignette(0.4);
   captions(g, t, DLG.s2, 1610);
   flash(t, 4, 0.3);
@@ -221,7 +245,7 @@ function s3(t) {
   }
   const tq = onTwos(t);
   const push = 1 + 0.09 * inOut(prog(t, 9.6, 4.6)) + 0.06 * outBack(prog(t, 12.87, 0.25));
-  const o = { x: 540 + (t > 12.87 ? (rnd(Math.floor(t * 24)) - 0.5) * 9 : 0), y: 2290, h: 1760, sway: Math.sin(tq * 3) * 0.006, breathe: Math.abs(Math.sin(tq * 7)) * 0.004, tilt: Math.sin(tq * 3.3) * 0.035 };
+  const o = { x: 540 + (t > 12.87 ? (rnd(Math.floor(t * 24)) - 0.5) * 9 : 0), y: 2385, h: 1760, sway: Math.sin(tq * 3) * 0.006, breathe: Math.abs(Math.sin(tq * 7)) * 0.004, tilt: Math.sin(tq * 3.3) * 0.035 };
   g.save(); g.translate(540, 1000); g.scale(push, push); g.translate(-540, -1000);
   drawChar(g, I.broke, o);
   for (const [ex, dir] of [[292, -1], [438, 1]]) for (let i = 0; i < 4; i++) { // flying tears
@@ -233,11 +257,11 @@ function s3(t) {
   }
   g.restore();
   moth(t);
-  if (t > 11.7 && t < 13.2) text(g, 'krik… krik…', 830, 640, { font: 'Bangers', weight: 400, size: 62, fill: '#cfd3ff', stroke: '#0d0a26', sw: 12, rot: 0.1, scale: pop(t, 11.7) });
-  text(g, 'DOMPET KOSONG!', 540, 225, { font: 'Bangers', weight: 400, size: 138, fill: '#fff', stroke: '#120b30', sw: 26, scale: slam(t, 10.0), rot: -0.04, maxW: 1000 });
+  if (t > 11.7 && t < 13.2) text(g, 'krik… krik…', 850, 740, { font: 'Bangers', weight: 400, size: 62, fill: '#cfd3ff', stroke: '#0d0a26', sw: 12, rot: 0.1, scale: pop(t, 11.7) });
+  text(g, 'DOMPET KOSONG!', 540, 368, { font: 'Bangers', weight: 400, size: 138, fill: '#fff', stroke: '#120b30', sw: 26, scale: slam(t, 10.0), rot: -0.04, maxW: 1000 });
   if (t >= 12.87) {
     const s = slam(t, 12.87, 3);
-    g.save(); g.translate(540, 415); g.rotate(0.09); g.scale(s, s);
+    g.save(); g.translate(540, 550); g.rotate(0.09); g.scale(s, s);
     g.fillStyle = 'rgba(255,255,255,.95)'; rr(g, -330, -88, 660, 176, 24); g.fill();
     g.strokeStyle = '#d9142c'; g.lineWidth = 14; rr(g, -312, -70, 624, 140, 16); g.stroke();
     text(g, 'NO CASH!', 0, 6, { font: 'Bangers', weight: 400, size: 132, fill: '#d9142c' });
@@ -288,7 +312,7 @@ function s4(t) {
   const [fx, fy] = charPoint(I.eureka, o, 185, 122);
   if (t < 16.4) bulb(fx + 20, fy - 150, pop(t, 15.0), t);
   for (let i = 0; i < 16; i++) { const p = (t * 1.3 + rnd(i)) % 1; sparkle(g, 80 + rnd(i + 1) * 920, 250 + rnd(i + 2) * 1400, (14 + rnd(i + 3) * 34) * Math.sin(p * Math.PI), '#fff', lit ? 0.95 : 0); }
-  if (t < 16.45) text(g, 'EH, TUNGGU!', 540, 250, { font: 'Bangers', weight: 400, size: 165, fill: '#fff', stroke: '#3b1d02', sw: 28, scale: slam(t, 15.05), rot: -0.05 });
+  if (t < 16.45) text(g, 'EH, TUNGGU!', 540, 380, { font: 'Bangers', weight: 400, size: 165, fill: '#fff', stroke: '#3b1d02', sw: 28, scale: slam(t, 15.05), rot: -0.05 });
   logoDisc(540, 315, 370, t, 16.47);
   text(g, 'BABEH CELL!', 540, 590, { font: 'Bangers', weight: 400, size: 150, fill: '#fff', stroke: '#111216', sw: 30, scale: slam(t, 16.79), rot: -0.02 });
   captions(g, t, DLG.s4, 1650);
@@ -336,6 +360,7 @@ function s5(t) {
   brandBg(t);
   const enter = outBack(prog(t, 18.2, 0.45), 1.2);
   g.save(); g.translate(0, (1 - enter) * 900);
+  g.translate(540, 1540); g.scale(0.9, 0.9); g.translate(-540, -1540);
   g.translate(540, 920); g.rotate(Math.sin(t * 0.9) * 0.008); g.translate(-540, -920);
   g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = 80; g.shadowOffsetY = 30;
   g.fillStyle = '#07080b'; rr(g, 140, 300, 800, 1240, 92); g.fill(); g.shadowColor = 'transparent';
@@ -375,7 +400,7 @@ function s5(t) {
     text(g, label, 0, 8, { font: 'Bangers', weight: 400, size: 98, fill: '#12131a', maxW: 800 });
     g.restore();
   };
-  b('⚡ FAST RESPON', 180, 20.32, -0.035);
+  b('⚡ FAST RESPON', 378, 20.32, -0.035);
   b('💳 BISA BAYAR VIA TF', 1660, 23.36, 0.028);
   flash(t, 18.2, 0.25);
 }
@@ -412,7 +437,7 @@ function s6(t) {
   // data bar refills
   const fill = inOut(prog(t, 26.35, 1.5));
   const s = slam(t, 26.1, 1.8);
-  g.save(); g.translate(540, 290); g.scale(s, s);
+  g.save(); g.translate(540, 425); g.scale(s, s);
   g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 40; g.shadowOffsetY = 14;
   g.fillStyle = 'rgba(250,250,252,.97)'; rr(g, -450, -125, 900, 250, 50); g.fill(); g.shadowColor = 'transparent';
   text(g, '📶  KUOTA MASUK!', 0, -55, { size: 60, fill: '#14161c' });
@@ -420,7 +445,7 @@ function s6(t) {
   g.fillStyle = fill < 0.35 ? '#e8303f' : fill < 0.75 ? '#f0a81c' : '#1fae5f'; rr(g, -390, 14, Math.max(66, 780 * fill), 66, 33); g.fill();
   text(g, fill >= 0.999 ? 'PENUH ✔' : Math.round(1 + fill * 99) + '%', 0, 49, { size: 40, fill: fill > 0.45 ? '#fff' : '#14161c' });
   g.restore();
-  text(g, 'YESSS!!', 540, 570, { font: 'Bangers', weight: 400, size: 260, fill: '#ffe14d', stroke: '#1d0f05', sw: 36, stroke2: '#fff', sw2: 58, scale: slam(t, 27.3, 3), rot: -0.06 });
+  text(g, 'YESSS!!', 540, 670, { font: 'Bangers', weight: 400, size: 230, fill: '#ffe14d', stroke: '#1d0f05', sw: 36, stroke2: '#fff', sw2: 58, scale: slam(t, 27.3, 3), rot: -0.06 });
   ecg(t, 1640, [26.6, 27.2, 27.8, 28.4, 29.0, 29.6, 30.2], null, '#5cff9d', prog(t, 26.4, 0.3));
   text(g, 'HIDUP LAGI! 🔥', 540, 1790, { font: 'Bangers', weight: 400, size: 110, fill: '#fff', stroke: '#1d0f05', sw: 22, scale: slam(t, 28.5) });
   if (t > 28.0 && t < 29.4) text(g, 'TIN TIN!', 850, 1100, { font: 'Bangers', weight: 400, size: 80, fill: '#fff', stroke: '#1d0f05', sw: 16, rot: 0.12, scale: pop(t, 28.0) });
@@ -438,8 +463,9 @@ function panel(x, y, w, h, t, t0, draw) {
 }
 function s7(t) {
   brandBg(t);
-  logoDisc(540, 250, 310, t, 30.3);
-  text(g, 'BABEH CELL', 540, 520, { size: 132, fill: silver, shadow: 'rgba(0,0,0,.6)', scale: slam(t, 30.7, 1.8), maxW: 1000 });
+  logoDisc(540, 205, 260, t, 30.3);
+  if (t >= 30.5) { g.save(); g.globalAlpha = prog(t, 30.5, 0.25); handle(540, 390, 46); g.restore(); }
+  text(g, 'BABEH CELL', 540, 510, { size: 132, fill: silver, shadow: 'rgba(0,0,0,.6)', scale: slam(t, 30.7, 1.8), maxW: 1000 });
   text(g, '⚡ FAST RESPON  •  BAYAR BISA TF', 540, 624, { size: 46, fill: '#ffd93d', scale: pop(t, 30.95), maxW: 990 });
   text(g, 'Pulsa All Operator  •  Tajdid WiFi & Idhofi  •  dll', 540, 690, { size: 32, weight: 700, fill: '#c6cedd', alpha: prog(t, 31.15, 0.3), maxW: 990 });
   const bs = slam(t, 31.3, 2) * (1 + 0.035 * Math.max(0, Math.sin((t - 32) * 6)));
@@ -487,6 +513,7 @@ function frame(t) {
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingQuality = 'high';
   let i = SCENES.length - 1; while (t < SCENES[i][0]) i--;
   g.save(); SCENES[i][1](t); g.restore();
+  header(t);
   if (t > DURATION - 0.25) { g.fillStyle = `rgba(0,0,0,${prog(t, DURATION - 0.25, 0.25)})`; g.fillRect(0, 0, W, H); }
 }
 window.__frame = frame;

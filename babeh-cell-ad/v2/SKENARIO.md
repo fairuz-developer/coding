@@ -3,6 +3,8 @@
 Video animasi anime vertikal 9:16 (1080×1920), durasi 37,5 detik.
 Tokoh: **Ucup**, mahasiswa Indonesia di Mesir. Latar: jalanan Kairo saat senja.
 
+**Header:** logo Babeh Cell di bagian atas dengan tulisan tipis `tiktok:babehh.cell` di bawahnya, tampil di semua adegan.
+
 **Ide besar:** kuota digambarkan seperti pasien di monitor rumah sakit. Detaknya berhenti saat kuota habis, lalu hidup lagi setelah beres lewat Babeh Cell.
 
 | Waktu | Adegan | Dialog / VO | Teks di layar | Suara |
