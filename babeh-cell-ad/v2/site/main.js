@@ -43,20 +43,25 @@ function handle(x, y, size = 46) {
   g.fillText('tiktok:babehh.cell', x, y);
   g.restore();
 }
-// brand header on every scene: logo on top, handle under it
+// brand header: the logo on top of every scene
 function header(t) {
   // it steps aside while the big logo is on screen (eureka slam and the closing card)
   const a = t >= 30.2 ? 0 : t >= 16.47 && t < 18.2 ? 1 - prog(t, 16.47, 0.12) : 1;
   if (a <= 0) return;
   g.save(); g.globalAlpha = a;
-  const sc = g.createLinearGradient(0, 0, 0, 340); sc.addColorStop(0, 'rgba(0,0,0,.6)'); sc.addColorStop(0.72, 'rgba(0,0,0,.42)'); sc.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = sc; g.fillRect(0, 0, W, 340);
+  const sc = g.createLinearGradient(0, 0, 0, 260); sc.addColorStop(0, 'rgba(0,0,0,.4)'); sc.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = sc; g.fillRect(0, 0, W, 260);
   const y = 140, r = 76;
   g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 24; g.shadowOffsetY = 8; g.fillStyle = '#0a0a0c'; g.beginPath(); g.arc(540, y, r + 6, 0, 7); g.fill(); g.restore();
   g.save(); g.beginPath(); g.arc(540, y, r, 0, 7); g.clip(); g.drawImage(I.logo, 182, 170, 700, 700, 540 - r, y - r, r * 2, r * 2); g.restore();
   g.strokeStyle = 'rgba(235,240,250,.9)'; g.lineWidth = 4; g.beginPath(); g.arc(540, y, r + 3, 0, 7); g.stroke();
-  handle(540, 260);
   g.restore();
+}
+// TikTok handle at the bottom of the video, on a soft dark fade so the thin type stays readable
+function footer(t) {
+  const sc = g.createLinearGradient(0, 1750, 0, H); sc.addColorStop(0, 'rgba(0,0,0,0)'); sc.addColorStop(1, 'rgba(0,0,0,.65)');
+  g.fillStyle = sc; g.fillRect(0, 1750, W, H - 1750);
+  handle(t >= 30.2 ? 745 : 540, 1855); // on the closing card it sits beside the mascot
 }
 
 // heartbeat of the data plan: beeps, flat-lines, then comes back to life
@@ -306,7 +311,7 @@ function s4(t) {
   const j = prog(t, 14.95, 0.45), hop = Math.sin(j * Math.PI) * 120;
   const sq = t < 14.95 ? 1 : 1 + 0.07 * Math.sin(prog(t, 14.95, 0.5) * Math.PI * 2);
   const tq = onTwos(t);
-  const o = { x: 540, y: 1925 - hop, h: 1200, sx: 2 - sq, sy: sq, sway: Math.sin(tq * 5) * 0.006, breathe: Math.abs(Math.sin(tq * 5)) * 0.003 };
+  const o = { x: 540, y: 1825 - hop, h: 1200, sx: 2 - sq, sy: sq, sway: Math.sin(tq * 5) * 0.006, breathe: Math.abs(Math.sin(tq * 5)) * 0.003 };
   drawChar(g, I.eureka, o);
   blink(g, t, I.eureka, o, EU_EYES, '#efae78', [15.9, 17.3]);
   const [fx, fy] = charPoint(I.eureka, o, 185, 122);
@@ -447,7 +452,7 @@ function s6(t) {
   g.restore();
   text(g, 'YESSS!!', 540, 670, { font: 'Bangers', weight: 400, size: 230, fill: '#ffe14d', stroke: '#1d0f05', sw: 36, stroke2: '#fff', sw2: 58, scale: slam(t, 27.3, 3), rot: -0.06 });
   ecg(t, 1640, [26.6, 27.2, 27.8, 28.4, 29.0, 29.6, 30.2], null, '#5cff9d', prog(t, 26.4, 0.3));
-  text(g, 'HIDUP LAGI! 🔥', 540, 1790, { font: 'Bangers', weight: 400, size: 110, fill: '#fff', stroke: '#1d0f05', sw: 22, scale: slam(t, 28.5) });
+  text(g, 'HIDUP LAGI! 🔥', 540, 1755, { font: 'Bangers', weight: 400, size: 110, fill: '#fff', stroke: '#1d0f05', sw: 22, scale: slam(t, 28.5) });
   if (t > 28.0 && t < 29.4) text(g, 'TIN TIN!', 850, 1100, { font: 'Bangers', weight: 400, size: 80, fill: '#fff', stroke: '#1d0f05', sw: 16, rot: 0.12, scale: pop(t, 28.0) });
   flash(t, 26, 0.3);
 }
@@ -463,9 +468,8 @@ function panel(x, y, w, h, t, t0, draw) {
 }
 function s7(t) {
   brandBg(t);
-  logoDisc(540, 205, 260, t, 30.3);
-  if (t >= 30.5) { g.save(); g.globalAlpha = prog(t, 30.5, 0.25); handle(540, 390, 46); g.restore(); }
-  text(g, 'BABEH CELL', 540, 510, { size: 132, fill: silver, shadow: 'rgba(0,0,0,.6)', scale: slam(t, 30.7, 1.8), maxW: 1000 });
+  logoDisc(540, 250, 310, t, 30.3);
+  text(g, 'BABEH CELL', 540, 520, { size: 132, fill: silver, shadow: 'rgba(0,0,0,.6)', scale: slam(t, 30.7, 1.8), maxW: 1000 });
   text(g, '⚡ FAST RESPON  •  BAYAR BISA TF', 540, 624, { size: 46, fill: '#ffd93d', scale: pop(t, 30.95), maxW: 990 });
   text(g, 'Pulsa All Operator  •  Tajdid WiFi & Idhofi  •  dll', 540, 690, { size: 32, weight: 700, fill: '#c6cedd', alpha: prog(t, 31.15, 0.3), maxW: 990 });
   const bs = slam(t, 31.3, 2) * (1 + 0.035 * Math.max(0, Math.sin((t - 32) * 6)));
@@ -513,7 +517,7 @@ function frame(t) {
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingQuality = 'high';
   let i = SCENES.length - 1; while (t < SCENES[i][0]) i--;
   g.save(); SCENES[i][1](t); g.restore();
-  header(t);
+  header(t); footer(t);
   if (t > DURATION - 0.25) { g.fillStyle = `rgba(0,0,0,${prog(t, DURATION - 0.25, 0.25)})`; g.fillRect(0, 0, W, H); }
 }
 window.__frame = frame;
