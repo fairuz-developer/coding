@@ -1,6 +1,6 @@
 # Langit Kairo
 
-Gim dunia terbuka 3D di peramban tentang Raka, mahasiswa Indonesia yang baru tiba di Al-Azhar, Kairo. Jalan kaki, menyetir, dan mengikuti cerita dari hari pertama kuliah sampai kelulusan.
+Gim dunia terbuka 3D di peramban tentang Fairuz, mahasiswa Indonesia yang baru tiba di Al-Azhar, Kairo. Jalan kaki, menyetir, dan mengikuti cerita dari hari pertama kuliah sampai kelulusan.
 
 ![Menyetir di Jalan Al-Azhar saat matahari terbenam](docs/menyetir.webp)
 

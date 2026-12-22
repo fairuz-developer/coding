@@ -40,7 +40,7 @@ export class Director {
   }
   // baris: [siapa, teks, anim]
   async talk(lines, who = {}, { keep, phone } = {}) {
-    const G = this.G, P = G.player, me = { p: P.p, b: P.p.b, get yaw() { return P.p.yaw; } }, W = { Raka: P.p, ...who }; this.check(); const others = Object.values(who).filter(Boolean); if (!P.car && others[0] && !P.sit) { P.yaw = P.p.yaw = Math.atan2(others[0].pos.x - P.pos.x, others[0].pos.z - P.pos.z); } let last = others[0] || null, n = 0; this.startCine(); G.audio.setDuck(.5); if (phone) P.p.play('phone', .3);
+    const G = this.G, P = G.player, me = { p: P.p, b: P.p.b, get yaw() { return P.p.yaw; } }, W = { Fairuz: P.p, ...who }; this.check(); const others = Object.values(who).filter(Boolean); if (!P.car && others[0] && !P.sit) { P.yaw = P.p.yaw = Math.atan2(others[0].pos.x - P.pos.x, others[0].pos.z - P.pos.z); } let last = others[0] || null, n = 0; this.startCine(); G.audio.setDuck(.5); if (phone) P.p.play('phone', .3);
     for (const [name, text, anim] of lines) {
       this.check(); const S = W[name], O = S === P.p ? last : P.p; if (S && S !== P.p) last = S; const dur = 1.5 + text.length * .062; if (phone && (!S || S === P.p)) this.frame(P.p, null, n % 4 < 2 ? 'telp' : 'telp2', 1); else if (S) this.frame(S, O === S ? null : O, n % 5 === 3 ? 'dua' : '', S === P.p ? -1 : 1); if (S) { S.talking = Math.min(dur, .6 + text.length * .05); if (!S.pose && !S.riding && !phone) S.play(anim || ['talk', 'talk2', 'talk3'][n % 3], .3); if (O && O !== S) { O.look = this.head(S); S.look = this.head(O); if (!O.pose && !O.riding && !phone) O.play('listen', .35); } }
       G.ui.line(name, text); let t = 0; G.input.taps.clear(); await this.until(dt => (t += dt) > .22 && (G.skip() || (G.opt.auto && t > dur))); if (S) S.talking = 0; n++;
