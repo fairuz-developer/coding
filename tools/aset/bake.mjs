@@ -1,0 +1,2 @@
+import {serve} from '../serve.mjs';import {createRequire} from 'module';import fs from 'fs';const {chromium}=createRequire('/')('playwright');
+const s=await serve('.',8098);const b=await chromium.launch();const p=await b.newPage();p.on('pageerror',e=>console.log('ERR',e.message));await p.goto('http://localhost:8098/bake.html');const o=await p.evaluate(()=>go());fs.mkdirSync('raw',{recursive:true});for(const k in o)fs.writeFileSync('raw/'+k+'.png',Buffer.from(o[k].split(',')[1],'base64'));console.log(Object.keys(o).length);await b.close();s.close();

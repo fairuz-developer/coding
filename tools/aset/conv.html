@@ -1,0 +1,7 @@
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';import {FBXLoader} from 'three/addons/loaders/FBXLoader.js';import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
+window.THREE=THREE;const m=new THREE.LoadingManager();m.setURLModifier(u=>/\.(tga|png|jpg)/i.test(u)?'data:image/gif;base64,R0lGODlhAQABAAAAACw=':u);
+m.addHandler(/\.tga$/i,new THREE.TextureLoader());
+window.L=new FBXLoader(m);window.X=new GLTFExporter();window.ready=1;
+</script>

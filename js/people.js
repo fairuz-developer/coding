@@ -1,0 +1,105 @@
+// Karakter manusia & hewan: kerangka bersama, klip animasi bersama, NPC pejalan kaki.
+import { THREE, V3, U, bin, tex, std, mat, rgb, clamp, lerp, damp, dampA, wrapA, parts, Box, Cyl, M4 } from './core.js';
+import { blockRect, groundY } from './city.js';
+const DIR = 'assets/chars/';
+export const CAST = ['raka', 'fikri', 'syekh', 'aisyah', 'hassan', 'polisi', 'abaya', 'm02', 'm03', 'm07', 'm08', 'm12', 'm20', 'm21', 'b06'];
+const CROWD = ['abaya', 'm03', 'm07', 'm08', 'm12', 'm20', 'b06', 'm02', 'm21', 'abaya', 'm20', 'm03', 'm12', 'b06', 'm08', 'm07'];
+const FEM = { aisyah: 1, abaya: 1 }, OP = { raka: 1, aisyah: 1, hassan: 1, abaya: 1, m02: 1, m03: 1, m07: 1, m08: 1, m21: 1 };
+const lib = {}; let clips = null; const v1 = new V3(), v2 = new V3(), v3 = new V3(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), m1 = new THREE.Matrix4();
+export const SPEED = { walk: 1.4, walkf: 1.5, stroll: .69, jog: 3.07, run: 5.84, f_walk: 1.29 };
+
+export async function loadPeople(names, normal = true) {
+  const jobs = [bin(DIR + 'anims.json').then(a => { clips = parseClips(a); })];
+  for (const n of names) jobs.push((async () => {
+    const an = !CAST.includes(n), T = {}, L = (k, f, o) => tex(DIR + n + f + '.webp', { repeat: false, ...o }).then(t => (T[k] = t)); const nn = { srgb: false };
+    const j = [bin(DIR + n + '.json').then(d => (T.d = d)), L('b', '_body_c')]; if (!an) { j.push(L('h', '_head_c')); if (normal) j.push(L('bn', '_body_n', nn), L('hn', '_head_n', nn)); if (OP[n]) j.push(L('o', '_op_c')); } await Promise.all(j); lib[n] = make(n, T);
+  })()); await Promise.all(jobs);
+}
+function make(n, T) {
+  const d = T.d, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(d.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(d.nor, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(d.uv, 2)); g.setAttribute('skinIndex', new THREE.BufferAttribute(d.si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(d.sw, 4, true)); g.setIndex(new THREE.BufferAttribute(d.idx, 1));
+  const rim = 'vec3 vdw=normalize((vec4(vFV,0.)*viewMatrix).xyz);float rm=pow(1.-clamp(dot(normal,normalize(-vFV)),0.,1.),3.);totalEmissiveRadiance+=diffuseColor.rgb*uFogWarm*rm*(.25+.9*pow(max(dot(vdw,uSunDir),0.),2.))*(1.-uNight)+diffuseColor.rgb*vec3(1.,.66,.42)*uNight*.30;';
+  const body = std({ map: T.b, normalMap: T.bn || null, roughness: .84, side: THREE.DoubleSide }, { key: 'body', emis: rim }), head = T.h && std({ map: T.h, normalMap: T.hn || null, roughness: .56 }, { key: 'skin', emis: rim + 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(.10,.025,.012)*(1.-uNight);' }), op = T.o && std({ map: T.o, alphaTest: n === 'm21' ? 0 : .35, side: THREE.DoubleSide, roughness: .8 }, { key: 'body', emis: rim });
+  const mats = d.groups.map(([a, c, m], i) => { g.addGroup(a, c, i); return /head/.test(m) ? head : /opac|keff/.test(m) ? op : body; }); g.boundingSphere = new THREE.Sphere(new V3(0, 1, 0), 1.6);
+  const root = d.bones.findIndex(b => b.p < 0), H = d.bones[root].t[1]; return { n, g, mats, bones: d.bones, H, root };
+}
+function parseClips(a) { const o = {}; for (const c of a.clips) { const q = a[c.name + '.q'], p = a[c.name + '.p'], f = new Float32Array(q.length); for (let i = 0; i < q.length; i++) f[i] = q[i] / 32767; const times = new Float32Array(c.n); for (let i = 0; i < c.n; i++) times[i] = c.dur * i / (c.n - 1); // buang gerak maju agar "di tempat"
+    const dx = p[(c.n - 1) * 3] - p[0], dz = p[(c.n - 1) * 3 + 2] - p[2]; for (let i = 0; i < c.n; i++) { const t = i / (c.n - 1); p[i * 3] -= dx * t + p[0] * 0; p[i * 3 + 2] -= dz * t; } o[c.name] = { c, f, p, times, by: {} }; } return o; }
+function clipFor(name, L) { const k = L.H.toFixed(3) + (L.bones.length), C = clips[name]; if (C.by[k]) return C.by[k]; const has = new Set(L.bones.map(b => b.n)), tr = [], r = L.H / .895; const P = new Float32Array(C.p.length); for (let i = 0; i < P.length; i++) P[i] = C.p[i] * r; tr.push(new THREE.VectorKeyframeTrack('Root.position', C.times, P)); for (const [n, off, len] of C.c.tr) if (has.has(n)) tr.push(new THREE.QuaternionKeyframeTrack(n + '.quaternion', len === 1 ? C.times.subarray(0, 1) : C.times, C.f.subarray(off, off + len * 4))); return (C.by[k] = new THREE.AnimationClip(name, C.c.dur, tr)); }
+
+export class Person {
+  constructor(n) {
+    const L = this.L = lib[n]; this.n = n; this.fem = !!FEM[n]; const g = this.g = new THREE.Group(); g.rotation.order = 'YXZ'; const bs = L.bones.map(b => { const o = new THREE.Bone(); o.name = b.n; o.position.fromArray(b.t); o.quaternion.fromArray(b.q); return o; }); L.bones.forEach((b, i) => { if (b.p >= 0) bs[b.p].add(bs[i]); }); const root = bs[L.root]; g.add(root); g.updateMatrixWorld(true); this.b = Object.fromEntries(bs.map(b => [b.name, b]));
+    const m = this.mesh = new THREE.SkinnedMesh(L.g, L.mats); m.castShadow = true; m.receiveShadow = true; g.add(m); m.bind(new THREE.Skeleton(bs), new THREE.Matrix4()); m.boundingSphere = new THREE.Sphere(new V3(0, 1, 0), 1.7);
+    this.mx = new THREE.AnimationMixer(g); this.act = {}; this.cur = null; this.pos = g.position; this.yaw = 0; this.talking = 0; this.t = Math.random() * 9; this.pose = null; this.face = null; this.play(this.fem ? 'f_idle' : 'idle', 0);
+  }
+  play(n, fade = .25, ts = 1) { if (this.fem) n = { idle: 'f_idle', walk: 'f_walk', talk: 'f_talk', talk2: 'f_talk', talk3: 'f_talk', listen: 'f_listen', text: 'f_text', stroll: 'f_walk', walkf: 'f_walk' }[n] || n; let a = this.act[n]; if (!a) { a = this.act[n] = this.mx.clipAction(clipFor(n, this.L)); } if (this.cur === n) { a.timeScale = ts; return a; } const o = this.act[this.cur]; a.reset(); a.timeScale = ts; if (n === 'phone') a.time = 3 + Math.random() * 14; else if (/idle|talk|listen|text|sit|think/.test(n)) a.time = Math.random() * a.getClip().duration; a.play(); if (o && fade > 0) { a.crossFadeFrom(o, fade, /walk|jog|run|stroll/.test(n) && /walk|jog|run|stroll/.test(this.cur)); } else if (o) o.stop(); this.cur = n; return a; }
+  update(dt) { this.t += dt; const hp = this.cur === 'phone' || this.cur === 'text' || this.cur === 'f_text'; if (hp !== !!this.hpon) { this.hpon = hp; this.gadget(hp); } this.mx.update(dt); this.g.rotation.y = this.yaw; const j = this.b.MJaw; if (j && this.talking > 0) { this.talking -= dt; j.rotation.z += (Math.sin(this.t * 19) * .5 + .5) * (Math.sin(this.t * 7.3) * .5 + .5) * .20; } if (this.pose) { this.g.updateMatrixWorld(true); this.pose(this); } else if (this.look) this.lookAt(this.look, dt); }
+  // arahkan tulang (sumbu +x) ke arah dunia tertentu
+  aim(name, dir, hint) { const b = this.b[name]; v1.copy(dir).normalize(); v2.copy(hint).addScaledVector(v1, -hint.dot(v1)).normalize(); v3.crossVectors(v1, v2); m1.makeBasis(v1, v2, v3); q1.setFromRotationMatrix(m1); b.parent.getWorldQuaternion(q2); b.quaternion.copy(q2.invert().multiply(q1)); b.updateMatrixWorld(true); }
+  // IK dua ruas (lengan/kaki)
+  ik(up, lo, target, pole) { const a = this.b[up], b = this.b[lo], c = b.children.find(k => /Hand|Foot/.test(k.name)); const A = a.getWorldPosition(new V3()), sc = this.g.scale.x, l1 = b.position.length() * sc, l2 = c.position.length() * sc, d = target.clone().sub(A); let L = Math.min(d.length(), (l1 + l2) * .999); d.normalize(); const co = clamp((l1 * l1 + L * L - l2 * l2) / (2 * l1 * L), -1, 1), si = Math.sqrt(1 - co * co), p = pole.clone().addScaledVector(d, -pole.dot(d)).normalize(), e = A.clone().addScaledVector(d, l1 * co).addScaledVector(p, l1 * si); const hint = up.includes('Thigh') ? p : p.clone().negate(); this.aim(up, e.clone().sub(A), hint); this.aim(lo, A.addScaledVector(d, L).sub(e), hint); }
+  lookAt(p, dt) { const h = this.b.Head, n = this.b.Neck; if (!h) return; this.g.updateMatrixWorld(true); h.getWorldPosition(v1); const a = clamp(wrapA(Math.atan2(p.x - v1.x, p.z - v1.z) - this.yaw), -1.1, 1.1); this.lk = damp(this.lk || 0, a, 5, dt); q1.setFromAxisAngle(v2.set(0, 1, 0), this.lk * .5); for (const b of [n, h]) { b.parent.getWorldQuaternion(q2); const w = b.getWorldQuaternion(new THREE.Quaternion()).premultiply(q1); b.quaternion.copy(q2.invert().multiply(w)); b.updateMatrixWorld(true); } }
+  gadget(on) { if (!this.hp && on) { this.hp = ponsel(); this.attach('R_Hand', this.hp); } if (this.hp) this.hp.visible = on; }
+  attach(bone, obj) { this.b[bone].add(obj); obj.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); return obj; }
+}
+// Pose duduk bersila (untuk halaqah)
+export function crossLeg(p) { const f = new V3(Math.sin(p.yaw), 0, Math.cos(p.yaw)), r = new V3(f.z, 0, -f.x), U1 = new V3(0, 1, 0); p.b.Root.position.y = .17; p.b.Root.updateMatrixWorld(true); for (const [s, k] of [['L', 1], ['R', -1]]) { const o = r.clone().multiplyScalar(k); p.aim(s + '_Thigh', o.clone().multiplyScalar(.78).addScaledVector(f, .72).addScaledVector(U1, -.02), U1); p.aim(s + '_Calf', o.clone().multiplyScalar(-.93).addScaledVector(f, .05 + (k > 0 ? .22 : 0)).addScaledVector(U1, -.10), U1); } }
+
+// Pose mengemudi: duduk di jok, tangan di setir. s = spesifikasi kendaraan, w = pegang setir
+const bx = new V3(), by = new V3(), bz = new V3(), bt = new V3();
+export function drivePose(s, w = 1) {
+  return p => {
+    p.b.Root.position.set(0, 0, 0); p.g.updateMatrixWorld(true); p.g.matrixWorld.extractBasis(bx, by, bz); const k = p.g.scale.x; bx.divideScalar(k); by.divideScalar(k); bz.divideScalar(k); const L = bx.clone(), T = by.clone(), F = bz.clone(), D = (f, t, l) => new V3().addScaledVector(F, f).addScaledVector(T, t).addScaledVector(L, l); const bike = s.bike || s.trike;
+    p.aim('Spine', D(bike ? .10 : -.24, .96, 0), F); p.aim('Neck', D(.12, .98, 0), F); p.aim('Head', D(.02, 1, 0), F);
+    for (const [q, i] of [['L', 1], ['R', -1]]) { p.aim(q + '_Thigh', bike ? D(.90, -.16, .30 * i) : D(.95, .14, .13 * i), T); p.aim(q + '_Calf', bike ? D(.12, -.98, -.10 * i) : D(.52, -.85, 0), F); }
+    const h = p.g.getWorldPosition(bt).clone(), hx = bike ? .29 : .15, hy = s.bike ? .21 : s.trike ? .28 : .34, hz = s.bike ? .60 : s.trike ? .42 : .40; for (const [q, i] of [['L', 1], ['R', -1]]) { const t = w ? h.clone().addScaledVector(F, hz * k).addScaledVector(T, hy * k).addScaledVector(L, hx * i) : h.clone().addScaledVector(F, .30).addScaledVector(T, .13).addScaledVector(L, .13 * i); p.ik(q + '_UpperArm', q + '_Forearm', t, D(-.25, -.8, .55 * i)); }
+  };
+}
+// posisi pinggul pengemudi di dalam kendaraan
+export const seatPos = (s, side = 1) => s.bike ? [0, .84, side > 0 ? -.27 : -.62] : s.trike ? [0, .80, side > 0 ? .06 : -.62] : [s.drv * side, (s.bot || .3) + (s.L > 8 ? .95 : s.L > 4.65 ? .62 : .26), s.seatZ - .06];
+export const seatScale = s => s.bike || s.trike || s.L > 4.65 ? .96 : .90;
+// panggang satu orang berpose menjadi geometri statis (pengemudi lalu lintas)
+export function bakePerson(n, pose, scale) { const p = new Person(n); p.play('sit', 0); p.g.scale.setScalar(scale); p.pose = pose; p.update(.01); p.g.updateMatrixWorld(true); const m = p.mesh, P0 = m.geometry.attributes.position, P = new Float32Array(P0.count * 3), v = new V3(); for (let i = 0; i < P0.count; i++) { v.fromBufferAttribute(P0, i); m.applyBoneTransform(i, v); v.applyMatrix4(m.matrixWorld); v.toArray(P, i * 3); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('uv', m.geometry.attributes.uv); g.setIndex(m.geometry.index); for (const q of m.geometry.groups) g.addGroup(q.start, q.count, q.materialIndex); g.computeVertexNormals(); return { g, mats: m.material }; }
+
+// ---- aksesori
+const acc = c => std({ vertexColors: true, roughness: .72, ...c }, { key: 'acc' });
+// kotak bersudut bulat
+export function rbox(w, h, d, r, n = 5) { const g = new THREE.BoxGeometry(w, h, d, n, n, n), P = g.attributes.position, N = g.attributes.normal; for (let i = 0; i < P.count; i++) { v1.fromBufferAttribute(P, i); v2.set(clamp(v1.x, -w / 2 + r, w / 2 - r), clamp(v1.y, -h / 2 + r, h / 2 - r), clamp(v1.z, -d / 2 + r, d / 2 - r)); v3.copy(v1).sub(v2); if (v3.lengthSq() < 1e-9) v3.fromBufferAttribute(N, i); v3.normalize(); v1.copy(v2).addScaledVector(v3, r); P.setXYZ(i, v1.x, v1.y, v1.z); N.setXYZ(i, v3.x, v3.y, v3.z); } return g; }
+export function peci() { const pr = [[0, .046], [.07, .047], [.083, .043], [.087, .034], [.0945, -.046], [.09, -.047]].map(([r, y]) => new THREE.Vector2(r, y)).reverse(); const g = new THREE.LatheGeometry(pr, 30); g.scale(1.2, 1, 1.0); const m = new THREE.Mesh(parts([[g, null, 0x0d0c0f]]), acc({ roughness: .92, side: THREE.DoubleSide })); m.rotation.z = -Math.PI / 2 - .07; m.position.set(.180, -.002, 0); return m; }
+export function backpack() { const c = 0x22384f, d = 0x141c28, l = [[rbox(.40, .15, .27, .055), M4(.03, -.165, 0), c], [rbox(.21, .07, .22, .03), M4(-.05, -.248, 0), 0x1b2d40], [rbox(.10, .04, .20, .018), M4(.15, -.243, 0), 0x1b2d40], [Box(.008, .006, .18), M4(.055, -.283, 0), 0xc8a24a], [Box(.05, .012, .05), M4(.245, -.13, 0), d], [Box(.03, .004, .045), M4(-.05, -.286, 0), 0xb5312a]]; return new THREE.Mesh(parts(l), acc()); }
+// tali ransel: pita yang mengikuti bentuk badan (dari belakang, lewat bahu, ke bawah dada, kembali ke tas)
+export function straps(p) {
+  const m = p.mesh, g = m.geometry, P = g.attributes.position, I = g.attributes.skinIndex, Wt = g.attributes.skinWeight, bs = m.skeleton.bones, k = bs.indexOf(p.b.Spine2), inv = m.skeleton.boneInverses[k], ok = new Set(['Spine', 'Spine1', 'Spine2', 'R_Clavicle', 'L_Clavicle']), v = new V3(), pos = [], ix = [], N = 40, cx = .06, cy = 0;
+  const pts = []; for (let i = 0; i < P.count; i++) { let w = -1, b = 0; for (let j = 0; j < 4; j++) { const q = Wt.getComponent(i, j); if (q > w) { w = q; b = I.getComponent(i, j); } } if (!ok.has(bs[b].name)) continue; v.fromBufferAttribute(P, i).applyMatrix4(inv); pts.push([v.x, v.y, v.z]); }
+  for (const s of [-1, 1]) { const T = i => -2.0 + i / N * 4.15, Z = i => s * (.095 + .062 * Math.max(0, (i / N - .6) / .4) ** 1.3), r = []; for (let i = 0; i <= N; i++) { const t = T(i), zs = Z(i); let best = 0; for (const [x, y, z] of pts) { if (Math.abs(z - zs) > .03) continue; const dx = x - cx, dy = y - cy; let d = Math.atan2(dy, dx) - t; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) < .16) best = Math.max(best, Math.hypot(dx, dy)); } r.push(best || (r[r.length - 1] || .13)); }
+    const sm = r.map((_, i) => { let a = 0, n = 0; for (let j = -3; j <= 3; j++) if (r[i + j] !== undefined) { a += r[i + j]; n++; } return Math.max(a / n, r[i] - .008) + .003; }); const o = pos.length / 3; for (let i = 0; i <= N; i++) { const t = T(i); for (const [dr, dz] of [[-.004, -.022], [.010, -.019], [.010, .019], [-.004, .022]]) { const R = sm[i] + dr; pos.push(cx + Math.cos(t) * R, cy + Math.sin(t) * R, Z(i) + dz); } } for (let i = 0; i < N; i++) for (let j = 0; j < 3; j++) { const a = o + i * 4 + j, b = a + 4; ix.push(a, b, a + 1, b, b + 1, a + 1); } }
+  const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); q.setIndex(ix); q.computeVertexNormals(); return new THREE.Mesh(q, std({ color: 0x18222f, roughness: .85, side: THREE.DoubleSide }));
+}
+export function ponsel() { const m = new THREE.Mesh(parts([[rbox(.150, .010, .072, .006, 2), null, 0x15161a], [Box(.136, .002, .064), M4(0, .0055, 0), 0x2b3a55]]), acc({ roughness: .35 })); m.position.set(.088, .034, .018); return m; }
+export function imamah() { const l = [[(() => { const g = new THREE.CylinderGeometry(.088, .104, .115, 24, 3); return g; })(), new THREE.Matrix4().makeRotationZ(-Math.PI / 2 - .06).setPosition(.203, -.010, 0), 0xa3161c]]; for (let i = 0; i < 4; i++) { const t = new THREE.TorusGeometry(.100 + (i & 1) * .005 - (i === 3 ? .006 : 0), .0205, 8, 28); t.scale(1, 1.10, 1); l.push([t, new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler((i & 1 ? .10 : -.10), Math.PI / 2, -.03)).setPosition(.151 + i * .0165, -.006, 0), 0xf4f1e8]); } return new THREE.Mesh(parts(l), acc({ roughness: .95 })); }
+
+// ---- kerumunan
+export class Crowd {
+  constructor(scene, city, n, R) { this.city = city; this.scene = scene; this.R = R; this.l = []; this.posts = []; for (let i = 0; i < n; i++) { const p = new Person(CROWD[i % CROWD.length]); scene.add(p.g); this.l.push(Object.assign(p, { sp: 1, u: 0, dir: 1, lane: 0, st: 'walk', tm: 0, dodge: 0 })); p.g.visible = false; p.dead = true; } }
+  // NPC diam di pos tertentu (ngobrol, menunggu)
+  post(n, x, z, yaw, anim, o = {}) { const p = new Person(n); p.pos.set(x, o.y ?? groundY(x, z), z); p.yaw = yaw; p.play(anim, 0); this.scene.add(p.g); this.posts.push(Object.assign(p, { anim, post: true, r: .3, ...o })); return p; }
+  path(p) { const r = blockRect(p.bi, p.bj), m = 1.75 + p.lane, x0 = r.x0 + m, x1 = r.x1 - m, z0 = r.z0 + m, z1 = r.z1 - m, w = x1 - x0, h = z1 - z0, L = 2 * (w + h); let u = ((p.u % L) + L) % L; if (u < w) return [x0 + u, z0, 1, 0]; u -= w; if (u < h) return [x1, z0 + u, 0, 1]; u -= h; if (u < w) return [x1 - u, z1, -1, 0]; u -= w; return [x0, z1 - u, 0, -1]; }
+  spawn(p, c, first) { const R = this.R; for (let k = 0; k < 10; k++) { p.bi = R.i(5); p.bj = R.i(4); p.lane = R.r(-.35, .55); p.u = R() * 460; const [x, z] = this.path(p), d = Math.hypot(x - c.x, z - c.z); if (d > 95 || (!first && d < 42)) continue; p.pos.set(x, .15, z); p.dir = R() < .5 ? 1 : -1; p.sp = R.r(.85, 1.15); p.dead = false; p.st = 'walk'; p.g.visible = true; p.play('walk', 0, p.sp); return; } p.dead = true; p.g.visible = false; }
+  update(dt, c, cam, veh, frust) {
+    for (const p of this.l) {
+      const d = Math.hypot(p.pos.x - c.x, p.pos.z - c.z); if (p.dead || d > 110) { this.spawn(p, c, this.first !== false); continue; }
+      let ox = 0, oz = 0; // hindari kendaraan yang mendekat
+      if (veh && p.dodge <= 0) for (const v of veh) { const s = Math.abs(v.v); if (s < 2.5) continue; const dx = p.pos.x - v.x, dz = p.pos.z - v.z, q = Math.hypot(dx, dz); if (q > 9) continue; const f = (dx * Math.sin(v.yaw) + dz * Math.cos(v.yaw)) * Math.sign(v.v), l = dx * Math.cos(v.yaw) - dz * Math.sin(v.yaw); if (f > -1 && f < 3 + s * .5 && Math.abs(l) < 1.9) { p.dodge = 1.1; p.dx = Math.cos(v.yaw) * (l < 0 ? -1 : 1); p.dz = -Math.sin(v.yaw) * (l < 0 ? -1 : 1); p.play('run', .08, 1.1); this.onDodge?.(p, v); } }
+      if (p.dodge > 0) { p.dodge -= dt; const k = p.dodge > .35 ? 4.6 : 0; const o = this.city.solid.push(p.pos.x + p.dx * k * dt, p.pos.z + p.dz * k * dt, .3, tmp); p.pos.x = o.x; p.pos.z = o.z; p.yaw = dampA(p.yaw, Math.atan2(p.dx, p.dz), 12, dt); if (p.dodge <= 0) { p.st = 'stop'; p.tm = 1.2; p.play('look', .2); } }
+      else if (p.st === 'stop') { p.tm -= dt; if (p.tm <= 0) { p.st = 'walk'; p.play('walk', .3, p.sp); } }
+      else { const [tx, tz, dx, dz] = this.path(p); const near = d < 1.0; if (near) { p.yaw = dampA(p.yaw, Math.atan2(c.x - p.pos.x, c.z - p.pos.z), 4, dt); p.st = 'stop'; p.tm = 1.2; p.play('idle', .25); } else { p.u += SPEED.walk * p.sp * dt * p.dir; const ex = tx - p.pos.x, ez = tz - p.pos.z, k = 1 - Math.exp(-3 * dt); p.pos.x += dx * p.dir * SPEED.walk * p.sp * dt * .0 + ex * k; p.pos.z += ez * k; p.yaw = dampA(p.yaw, Math.atan2(dx * p.dir, dz * p.dir), 5, dt); } }
+      p.pos.y = damp(p.pos.y, groundY(p.pos.x, p.pos.z), 14, dt); this.tick(p, dt, d, frust);
+    } this.first = false;
+    for (const p of this.posts) { const d = Math.hypot(p.pos.x - c.x, p.pos.z - c.z); p.g.visible = d < 95 && !p.hidden; if (p.g.visible) this.tick(p, dt, d, frust); }
+  }
+  tick(p, dt, d, fr) { const vis = !fr || fr.intersectsSphere(sph.set(v1.set(p.pos.x, p.pos.y + 1, p.pos.z), 1.8)); p.acc = (p.acc || 0) + dt; if (!vis && d > 12) { p.g.rotation.y = p.yaw; return; } if (d > 45 && p.acc < .09) { p.g.rotation.y = p.yaw; return; } p.update(Math.min(p.acc, .15)); p.acc = 0; }
+}
+const tmp = {}, sph = new THREE.Sphere();
+export class Animal { constructor(n, x, z, yaw, s = 1) { const p = new Person0(n); this.g = p.g; this.b = p.b; p.g.position.set(x, groundY(x, z), z); p.g.rotation.y = yaw; p.g.scale.setScalar(s); this.k = Object.keys(this.b); this.q = Object.fromEntries(this.k.map(k => [k, this.b[k].quaternion.clone()])); this.t = x; }
+  update(dt) { this.t += dt; const t = this.t, w = (re, ax, a) => { for (const k of this.k) if (re.test(k)) this.b[k].quaternion.copy(this.q[k]).multiply(q1.setFromAxisAngle(v1.set(ax === 'x' ? 1 : 0, ax === 'y' ? 1 : 0, ax === 'z' ? 1 : 0), a)); }; w(/Neck/, 'z', Math.sin(t * .5) * .06); w(/Head/, 'y', Math.sin(t * .37 + 1) * .16); w(/Tail/, 'y', Math.sin(t * 1.7) * .16); } }
+class Person0 { constructor(n) { const L = lib[n], g = this.g = new THREE.Group(); const bs = L.bones.map(b => { const o = new THREE.Bone(); o.name = b.n; o.position.fromArray(b.t); o.quaternion.fromArray(b.q); return o; }); L.bones.forEach((b, i) => { b.p >= 0 ? bs[b.p].add(bs[i]) : g.add(bs[i]); }); g.updateMatrixWorld(true); const m = new THREE.SkinnedMesh(L.g, L.mats); m.castShadow = m.receiveShadow = true; g.add(m); m.bind(new THREE.Skeleton(bs), new THREE.Matrix4()); m.boundingSphere = new THREE.Sphere(new V3(0, 1, 0), 2.6); this.b = Object.fromEntries(bs.map(b => [b.name, b])); } }
