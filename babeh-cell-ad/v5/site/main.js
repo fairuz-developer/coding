@@ -278,10 +278,10 @@ function stamp(t, t0, label, x, y, size = 112, rot = -0.16) {
 function duo(t, t0, judge, other, otherPose) {
   const sp = spring(t, t0, 10, 6);
   const o = act(t, [], other === 'deni' ? 23 : 37, 1);
-  put(other, { ...o, ...otherPose, x: 265 - (1 - sp) * 500, y: 2010, h: 930, shake: [Math.sin(t * 29) * 2.5, 0], rim: [0.6, 0.75, 1, 0.3] });
+  put(other, { ...o, ...otherPose, x: 265 - (1 - sp) * 500, y: 2040, h: 930, shake: [Math.sin(t * 29) * 2.5, 0], rim: [0.6, 0.75, 1, 0.3] });
   const j = act(t, [judge], 11, 1.3);
   put('daffa_point', {
-    ...j, x: 800 + (1 - sp) * 500, y: 2010, h: 1060 * (1 + 0.04 * energy([judge], t)), flip: 1,
+    ...j, x: 800 + (1 - sp) * 500, y: 2085, h: 1000 * (1 + 0.04 * energy([judge], t)), flip: 1,
     jab: 0.2 * kick(t, VO[judge] + 0.08, 15, 6), head: j.head - 0.04, rim: [1, 0.5, 0.35, 0.45],
   });
 }
@@ -301,7 +301,7 @@ function ev1(t) {
   });
   duo(t, t0, 'd2', 'deni', { blink: false });
   g.restore();
-  sweat(t, 265, 1150, 3, 9, 130);
+  sweat(t, 265, 1180, 3, 9, 130);
   stamp(t, VO.d2 + 1.12, '12 EPISODE!', 570, 700, 128);
   shade(1500, 0.5);
   cap(t, 'd2', [[0, 1], [1, 4]], 1660);
@@ -345,8 +345,8 @@ function ev2(t) {
   });
   duo(t, t0, 'd3', 'maulana', { blink: false, extra: 'wide' });
   g.restore();
-  sweat(t, 265, 1150, 3, 21, 140);
-  stamp(t, VO.d3 + last[1], 'SEMALAMAN!', 570, 700, 128);
+  sweat(t, 265, 1180, 3, 21, 140);
+  stamp(t, VO.d3 + last[1], 'SEMALAMAN!', 570, 505, 118, -0.1);
   shade(1500, 0.5);
   cap(t, 'd3', [[0, 1], [1, 3], [3, 5]], 1660);
 }
