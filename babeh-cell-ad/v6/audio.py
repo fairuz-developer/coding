@@ -89,7 +89,7 @@ def line(t0, notes, vol=1.0, until=99):
         at += d
 
 # 0 · cold open: the scream comes first, then the tape runs backwards
-mix(SFX, boom(1.5, 2.0), 0.0, 0.95, 0, rev=0.4); mix(MUS, brass([45, 48, 51, 57], 1.15), 0.0, 1.1, 0, rev=0.5)
+mix(SFX, boom(1.5, 2.0), 0.0, 0.95, 0, rev=0.4); mix(MUS, brass([45, 48, 51, 57], 1.55), 0.0, 1.1, 0, rev=0.5)
 mix(SFX, airhorn(0.2), 0.0, 0.4); mix(SFX, zap(0.5, 0.5, 6), 0.02, 0.3)
 rw = SC['ext'] - SC['rewind']
 mix(SFX, scratch(1.0), SC['rewind'] - 0.04, 0.9)

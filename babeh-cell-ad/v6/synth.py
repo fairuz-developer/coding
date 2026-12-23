@@ -1,11 +1,11 @@
 # Synth instruments and drum/bass helpers for episode 5
 import numpy as np, subprocess, wave, sys
 SR = 44100
-DUR = 40.0
+DUR = 40.4
 N = int(DUR * SR)
 rs = np.random.RandomState(7)
 BEAT = 60 / 128
-T0 = 19.6  # the groove starts when the how-to begins
+T0 = 19.9  # the groove starts when the how-to begins
 def beat(k): return T0 + (k - 52) * BEAT   # beat grid aligned to the drop, starting just before 0
 
 L = np.zeros(N, np.float32); R = np.zeros(N, np.float32)
