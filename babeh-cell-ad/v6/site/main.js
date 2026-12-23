@@ -33,10 +33,10 @@ function standIn(str, dur) {
 }
 const LINES = {
   d1: ['Kenapa... kamu pergi...', 2.9], ad: ['BELI SEKARANG! BELI! BELI! BELI!', 3.1], d2: ['LAGI REFF-NYA, WOY!!', 1.7],
-  d3: ['Mau Premium... tapi Fawry gue kosong!', 2.9], zadi: ['Santai. Chat Babeh Cell aja.', 2.2],
+  d3: ['Mau Premium... tapi saldo Fawry gue kosong!', 3.9], zadi: ['Santai. Chat Babeh Cell aja.', 2.2],
   n1: ['Spotify atau Netflix, bayar pakai Fawry Pay! Chat Babeh Cell, kirim detailnya, transfer BCA atau Bank Jago. Beres!', 7.5],
-  d4: ['Akhirnya... tanpa iklan.', 2.2], camer: ['Nak... maharnya kapan?', 2.1], d5: ['HAH?! Pak?!', 1.0],
-  n2: ['Mau top up Fawry Pay? Babeh Cell aja! Order sekarang!', 3.9],
+  d4: ['Yeees! Nyala lagi!', 2.6], camer: ['Kamu serius sama anak saya?!', 2.0], d5: ['HAH?!', 0.55],
+  n2: ['Babeh Cell aja! Order sekarang!', 2.7],
 };
 for (const [n, [str, dur]] of Object.entries(LINES)) VOICE[n] ??= standIn(str, dur);
 VOICE.d2a = VOICE.d2; // the cold open replays the scream
@@ -457,16 +457,16 @@ function phoneScreen(f, p, t) {
   g.restore();
 }
 function zadi(t) {
-  const t0 = SC.zadi, chat = wordAt('zadi', /chat/i, 0.35);
+  const t0 = SC.zadi, chat = t0 + 0.75; // the grin and the sparkles
   g.save();
   const z = 1.04 + 0.1 * inOut(prog(t, t0, SC.flow - t0));
   view(ROOM_WARM, z, 540, 900);
   bokeh(t, 12, 0, W, 250, 1300, 70, 0.22, ['255,214,150', '255,170,110']);
   g.translate(540, 900); g.scale(1 + (z - 1) * 0.6, 1 + (z - 1) * 0.6); g.translate(-540, -900);
-  const a = act(t, ['zadi'], 41, 0.6), sp = spring(t, t0, 9, 7);
+  const a = act(t, [], 41, 0.6), sp = spring(t, t0, 9, 7);
   const f = put('zadi', {
     ...a, x: 540 + (1 - sp) * 620, y: 2090, h: 1560, turn: a.turn * 0.4, breathe: a.breathe * 0.7,
-    jab: 0.11 * spring(t, chat, 10, 6), extra: t >= chat ? 'grin' : null, mouth: t >= VO.zadi + VOICE.zadi.dur ? 0 : a.mouth,
+    jab: 0.11 * spring(t, chat, 10, 6), extra: t >= chat ? 'grin' : null, mouth: 0, jaw: 0,
     rim: [1, 0.78, 0.45, 0.55], rimDir: [1, -0.5], tint: [1.04, 0.98, 0.94],
   });
   phoneScreen(f, P.zadi, t);
@@ -474,7 +474,17 @@ function zadi(t) {
   for (let i = 0; i < 8; i++) { const p = (t * 0.9 + rnd(i)) % 1; sparkle(g, 120 + rnd(i + 1) * 840, 380 + rnd(i + 2) * 700, (14 + rnd(i + 3) * 26) * Math.sin(p * Math.PI), '#fff4d6', 0.85 * prog(t, chat, 0.3)); }
   shade(1350, 0.6);
   pill(540, 320, '😎 Zadi, si paling santai', { size: 42, s: pop(t, t0 + 0.2) });
-  cap(t, 'zadi', 1660);
+  speech(t, chat, 540, 1625);
+}
+function speech(t, t0, x, y) {
+  const s = spring(t, t0, 14, 8); if (!s) return;
+  g.save(); g.translate(x, y); g.scale(s, s); g.rotate(-0.012);
+  g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 34; g.shadowOffsetY = 12;
+  g.fillStyle = '#fff'; rr(g, -420, -112, 840, 224, 80); g.fill(); g.shadowColor = 'transparent';
+  g.beginPath(); g.moveTo(-40, -110); g.lineTo(30, -176); g.lineTo(80, -110); g.fill();
+  text(g, 'Santai.', 0, -46, { size: 62, fill: '#111218' });
+  text(g, 'Chat Babeh Cell aja.', 0, 40, { size: 62, fill: '#c4071f', maxW: 780 });
+  g.restore();
 }
 
 // ───────── 9 · how to top up: chat, send details, transfer ─────────
@@ -606,7 +616,7 @@ function flyer(t, a, float, extra = {}) {
   put('fly', {
     ...a, x: 540 + Math.sin((t - t0) * 1.2) * 34, y: 1790 + float * 30 + (1 - rise) * 700, h: 1400, rot: Math.sin((t - t0) * 1.2 + 0.8) * 0.035,
     breathe: a.breathe * 1.2, hairx: a.hairx + Math.sin(t * 7) * 3.5, hairy: a.hairy - 3 + Math.sin(t * 9) * 2.5,
-    blink: false, extra: t > wordAt('d4', /iklan/i, 0.7) + 0.42 ? 'open' : null, rim: [1, 0.82, 0.5, 0.65], rimDir: [-1, -0.7], tint: [1.05, 0.99, 0.95], ...extra,
+    blink: false, extra: t > wordAt('d4', /lagi/i, 0.7) + 0.5 ? 'open' : null, rim: [1, 0.82, 0.5, 0.65], rimDir: [-1, -0.7], tint: [1.05, 0.99, 0.95], ...extra,
   });
 }
 function sky(t) {
@@ -621,7 +631,7 @@ function sky(t) {
 
 // ───────── 11 · video call ─────────
 function call(t) {
-  const t0 = SC.call, ask = wordAt('camer', /kapan/i, 0.7), after = VO.camer + VOICE.camer.dur, fallAt = after + 0.05;
+  const t0 = SC.call, ask = wordAt('camer', /saya/i, 0.6), after = VO.camer + VOICE.camer.dur, fallAt = after + 0.05;
   const { a, float } = skyWorld(SC.call - 0.001 + (t - t0) * 0.15, []);
   wash('#090a14', 0.62 * prog(t, t0, 0.25));
   const fall = prog(t, fallAt, 1.1) ** 2;
@@ -646,12 +656,12 @@ function call(t) {
   if (t < after + 0.1) cap(t, 'camer', 1470);
   title(t, after + 0.02, 'IKLAN BISA DI-SKIP.', 1490, 108, '#fff', '#14060a', -0.03);
   title(t, after + 0.42, 'CALON MERTUA? NGGAK. 💀', 1660, 108, '#ffe14d', '#8a0a1e', -0.03, { stroke2: '#fff', sw2: 36 });
-  // "HAH?!" — cut to the eyes
+  // cut to the eyes
   if (t >= VO.d5 && t < VO.d5 + 0.62) {
     g.fillStyle = '#120405'; g.fillRect(-80, -80, W + 160, H + 160);
     eyeBand('bottom', 1.12 + 0.2 * (1 - outCubic(prog(t, VO.d5, 0.2))), 0.5, 0.5);
     speedLines(g, t, 540, 960, 'rgba(255,240,220,.5)', 60, 660, 0.8);
-    title(t, VO.d5 + 0.02, 'HAH?! PAK?!', 1630, 190, '#fff', '#8a0a1e', -0.05, { stroke2: '#ff4757', sw2: 56 });
+    title(t, VO.d5 + 0.02, 'HAH?!', 1630, 250, '#fff', '#8a0a1e', -0.05, { stroke2: '#ff4757', sw2: 56 });
   }
   flash(t, t0, 0.2);
 }

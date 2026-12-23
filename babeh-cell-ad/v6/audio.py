@@ -152,7 +152,8 @@ while SC['zadi'] + k * 0.32 < SC['flow'] - 0.1:
     mix(MUS, bass(midi([33, 33, 40, 36, 38, 40, 43, 40][k % 8]), 0.3), at, 1.0)
     if k % 4 == 2: mix(MUS, wood(0.5), at, 0.6, 0.25, rev=0.35)
     mix(MUS, hat(False), at + 0.16, 0.2, -0.25); k += 1
-chat_at = word('zadi', r'chat', 0.35)
+chat_at = SC['zadi'] + 0.75
+mix(SFX, pop(1), chat_at, 0.9)
 for j, m in enumerate((88, 93, 96)): mix(SFX, chime(midi(m), 0.9, 1.1), chat_at + j * 0.08, 0.4, -0.3 + 0.3 * j, rev=0.5)
 
 # 9 · how to order: the groove
@@ -186,7 +187,7 @@ mix(SFX, scratch(1.1), SC['call'] - 0.05, 0.95)
 mix(SFX, ring_tone(0.32), SC['call'] + 0.06, 0.8)
 for i in range(3): mix(SFX, cricket(), VO['camer'] + dur('camer') + 0.05 + i * 0.3, 0.6, 0.5, rev=0.3)
 mix(MUS, pad([midi(33), midi(34), midi(45)], dur('camer') + 0.5, 1.2), VO['camer'] - 0.2, 0.9, 0, rev=0.5)
-ask = word('camer', r'kapan', 0.7)
+ask = word('camer', r'saya', 0.6)
 mix(SFX, boom(1.0, 1.2), ask, 0.7, 0, rev=0.4)
 after = VO['camer'] + dur('camer')
 mix(SFX, slide(1.1, 1500, 180), after + 0.05, 0.7, 0, rev=0.3)  # down he goes
@@ -216,8 +217,8 @@ def load(name):
     n = min(int(0.012 * SR), len(x) // 4); x[:n] *= np.linspace(0, 1, n); x[-n:] *= np.linspace(1, 0, n)
     return x
 
-GAIN = dict(d2a=1.2, d1=1.25, ad=1.15, d2=1.2, d3=1.1, zadi=1.15, n1=1.0, d4=1.15, camer=1.2, d5=1.15, n2=1.0)
-PAN = dict(ad=0.0, d3=-0.1, zadi=0.1)
+GAIN = dict(d2a=1.2, d1=1.25, ad=1.15, d2=1.2, d3=1.1, n1=1.0, d4=1.15, camer=1.2, d5=1.15, n2=1.0)
+PAN = dict(ad=0.0, d3=-0.1)
 for name, gain in GAIN.items():
     src = 'd2' if name == 'd2a' else name
     if not os.path.exists(f'audio/{src}.mp3'):
