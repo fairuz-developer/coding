@@ -1,4 +1,4 @@
-// Render frames of the ad.  node v5/render.mjs <start> <end> [shot-times...]   (serve the project root on :8765)
+// Render frames of the ad.  node v6/render.mjs <start> <end> [shot-times...]   (serve the project root on :8765)
 import { chromium } from 'playwright-core';
 import fs from 'fs';
 import path from 'path';

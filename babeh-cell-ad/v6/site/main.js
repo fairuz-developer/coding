@@ -42,34 +42,32 @@ for (const [n, [str, dur]] of Object.entries(LINES)) VOICE[n] ??= standIn(str, d
 VOICE.d2a = VOICE.d2; // the cold open replays the scream
 
 initGL(1080 * K, 1920 * K);
-const optional = async (src) => { try { return await loadImg(src); } catch { return null; } };
 const I = {};
-for (const n of ['logo', 'qr_group', 'bapak_puzzled']) I[n] = await loadImg(`./img/${n}.png`);
-for (const n of ['ext', 'room', 'sky', 'eyes', 'study']) I[n] = await optional(`./img/${n}.jpg`);
+for (const n of ['logo', 'qr_group']) I[n] = await loadImg(`./img/${n}.png`);
+for (const n of ['ext', 'room', 'sky', 'eyes', 'study']) I[n] = await loadImg(`./img/${n}.jpg`);
 const P = {};
 for (const n of ['daffa_shy', 'zadi']) P[n] = await loadPuppet(n);
-for (const [n, stand] of [['galau', 'daffa_shy'], ['rage', 'daffa_shy'], ['fly', 'daffa_shy'], ['bapak', 'daffa_shy']]) P[n] = await loadPuppet(n).catch(() => P[stand]);
+for (const n of ['galau', 'rage', 'fly', 'bapak']) P[n] = await loadPuppet(n);
 await Promise.all(['300 40px Montserrat', '700 40px Montserrat', '800 40px Montserrat', '900 40px Montserrat', '400 40px Bangers'].map((f) => document.fonts.load(f)));
 
 // ───────── background layers ─────────
 function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
-function baked(img, w, filter, fallback) {
+function baked(img, w, filter) {
   const c = canvas(w, Math.round((w * 16) / 9)), x = c.getContext('2d');
-  if (!img) { const l = x.createLinearGradient(0, 0, 0, c.height); l.addColorStop(0, fallback[0]); l.addColorStop(1, fallback[1]); x.fillStyle = l; x.fillRect(0, 0, c.width, c.height); return c; }
   x.filter = filter.replace(/([\d.]+)px/g, (_, n) => `${(n * w) / 1080}px`); x.imageSmoothingQuality = 'high';
   const m = c.width * 0.02; x.drawImage(img, -m, (-m * 16) / 9, c.width + 2 * m, c.height + (2 * m * 16) / 9);
   return c;
 }
-const EXT = I.ext || baked(null, 1080, '', ['#0d1830', '#05070f']);
-const EXT_GLOW = baked(I.ext, 540, 'blur(14px) brightness(1.5) saturate(1.3)', ['#000', '#000']);
-const ROOM = baked(I.room, 1800 * Math.min(K, 2), 'blur(1.4px)', ['#17233f', '#0a0c14']);
-const ROOM_GLOW = baked(I.room, 540, 'blur(16px) brightness(1.4) saturate(1.3)', ['#000', '#000']);
-const ROOM_DARK = baked(I.room, 1080 * K, 'blur(7px) brightness(0.42) saturate(0.8)', ['#141a2c', '#07080e']);
-const ROOM_WARM = baked(I.room, 1080 * K, 'blur(5px) brightness(1.25) saturate(1.1) sepia(0.35) hue-rotate(-12deg)', ['#3a2a20', '#14100e']);
-const ROOM_FAR = baked(I.room, 540 * K, 'blur(22px) brightness(0.3) grayscale(0.85)', ['#262a34', '#0a0b0f']);
-const SKY = I.sky || baked(null, 1080, '', ['#1d3a78', '#f6a86a']);
-const SKY_GLOW = baked(I.sky, 540, 'blur(18px) brightness(1.2) saturate(1.2)', ['#000', '#000']);
-const STUDY = baked(I.study, 1080 * K, 'blur(2px) brightness(1.35)', ['#1f3a3a', '#0c1414']);
+const EXT = I.ext;
+const EXT_GLOW = baked(I.ext, 540, 'blur(14px) brightness(1.5) saturate(1.3)');
+const ROOM = baked(I.room, 1800 * Math.min(K, 2), 'blur(1.4px)');
+const ROOM_GLOW = baked(I.room, 540, 'blur(16px) brightness(1.4) saturate(1.3)');
+const ROOM_DARK = baked(I.room, 1080 * K, 'blur(7px) brightness(0.42) saturate(0.8)');
+const ROOM_WARM = baked(I.room, 1080 * K, 'blur(5px) brightness(1.25) saturate(1.1) sepia(0.35) hue-rotate(-12deg)');
+const ROOM_FAR = baked(I.room, 540 * K, 'blur(22px) brightness(0.3) grayscale(0.85)');
+const SKY = I.sky;
+const SKY_GLOW = baked(I.sky, 540, 'blur(18px) brightness(1.2) saturate(1.2)');
+const STUDY = baked(I.study, 1080 * K, 'blur(2px) brightness(1.35)');
 
 // Show the part of a 9:16 layer a virtual camera sees: centre (cx, cy) in screen units, zoom z.
 function view(img, z = 1, cx = 540, cy = 960) {
@@ -212,27 +210,39 @@ function footer(t) {
 }
 
 // ───────── 0 · cold open: the scream, then rewind ─────────
-function rageBack(t) {
-  const bg = g.createRadialGradient(540, 900, 60, 540, 960, 1300); bg.addColorStop(0, '#ffb13d'); bg.addColorStop(0.45, '#c2182b'); bg.addColorStop(1, '#22040a');
-  g.fillStyle = bg; g.fillRect(-80, -80, W + 160, H + 160);
-  speedLines(g, t, 540, 860, 'rgba(255,235,200,.5)', 90, 470, 1);
+// the ad that interrupted him, on the phone he is shoving into the lens
+function adScreen(f, p, t) {
+  if (!p.screen) return;
+  const [tl, tr, bl] = p.screen.map(([x, y]) => f(x, y));
+  g.save();
+  g.transform((tr[0] - tl[0]) / 200, (tr[1] - tl[1]) / 200, (bl[0] - tl[0]) / 407, (bl[1] - tl[1]) / 407, tl[0], tl[1]);
+  rr(g, 2, 2, 196, 403, 22); g.clip();
+  sunburst(g, 100, 170, t * 2.2, '#ffd000', '#ff3b2f', 14);
+  text(g, 'IKLAN!!', 100, 150, { font: 'Bangers', weight: 400, size: 74, fill: '#fff', stroke: '#14060a', sw: 16, rot: -0.08, scale: 1 + 0.08 * Math.sin(t * 18) });
+  text(g, '📢', 100, 250, { size: 90 });
+  g.fillStyle = 'rgba(8,8,12,.9)'; g.fillRect(0, 340, 200, 67);
+  text(g, 'tidak bisa dilewati', 100, 368, { size: 19, weight: 800 });
+  g.restore();
 }
 function rager(t, lines, t0, extra = {}) {
-  const a = act(t, lines, 11, 1.6), in_ = spring(t, t0, 14, 7), e = energy(lines, t);
-  put('rage', {
-    ...a, x: 540 + Math.sin(t * 47) * 7 * e, y: 2130 + Math.sin(t * 53) * 6 * e + (1 - in_) * 260, h: 1640 * (0.82 + 0.18 * in_) * (1 + 0.04 * e),
-    rot: -0.05 + 0.02 * Math.sin(t * 9) * e, breathe: a.breathe + e, shake: [Math.sin(t * 41) * 5 * e, Math.cos(t * 33) * 3 * e],
-    blink: false, rim: [1, 0.78, 0.35, 0.55], rimDir: [-1, -0.6], tint: [1.04, 0.96, 0.92], ...extra,
+  const a = act(t, lines, 11, 1.1), in_ = spring(t, t0, 14, 7), e = energy(lines, t);
+  const h = 2080 * (1.13 - 0.09 * in_) * (1 + 0.035 * e);
+  const f = put('rage', {
+    ...a, x: 540 + Math.sin(t * 47) * 7 * e, y: 1990 + (h - 2080) * 0.45 + Math.sin(t * 53) * 6 * e, h,
+    rot: 0.008 * Math.sin(t * 9) * e, sway: 0, turn: a.turn * 0.5, breathe: a.breathe + e, shake: [Math.sin(t * 41) * 4 * e, Math.cos(t * 33) * 3 * e],
+    blink: false, rim: [0, 0, 0, 0], tint: [1.07, 0.95, 0.9], ...extra,
   });
+  if (f) adScreen(f, P.rage, t);
+  wash('#d81e2c', 0.34, 'soft-light');
+  speedLines(g, t, 540, 520, 'rgba(255,238,215,.4)', 80, 640, 1);
 }
 function cold(t) {
-  g.save(); shake(t, 18 + 30 * decay(t, 0, 0.3)); g.translate(540, 960); g.scale(1.02 + 0.05 * t, 1.02 + 0.05 * t); g.translate(-540, -960);
-  rageBack(t);
+  g.save(); shake(t, 16 + 28 * decay(t, 0, 0.3)); g.translate(540, 620); g.scale(1.04 + 0.05 * t, 1.04 + 0.05 * t); g.translate(-540, -620);
   rager(t, ['d2a'], -0.2);
   g.restore();
-  shade(1350, 0.55);
-  title(t, -1, 'LAGI REFF-NYA,', 1500, 150, '#fff', '#14060a', -0.04, { stroke2: '#14060a', sw2: 44 });
-  title(t, -1, 'WOY!! 😤', 1668, 205, '#ffe14d', '#8a0a1e', -0.04, { stroke2: '#fff', sw2: 56, scale: 1 + 0.18 * Math.max(0, kick(t, 0.02, 14, 6)) });
+  shade(1350, 0.6);
+  title(t, -1, 'LAGI REFF-NYA,', 1545, 150, '#fff', '#14060a', -0.04, { stroke2: '#14060a', sw2: 44 });
+  title(t, -1, 'WOY!! 😤', 1712, 200, '#ffe14d', '#8a0a1e', -0.04, { stroke2: '#fff', sw2: 56, scale: 1 + 0.18 * Math.max(0, kick(t, 0.02, 14, 6)) });
 }
 function rewind(t) {
   const u = prog(t, SC.rewind, SC.ext - SC.rewind);
@@ -279,7 +289,7 @@ function galau(t) {
   bokeh(t, 9, 140, 960, 420, 980, 44, 0.3);
   const a = act(t, ['d1'], 61, 0.55), dr = (z - 1) * 1.7; // the figure is closer to the lens, so it grows faster
   put('galau', {
-    ...a, x: 600 + (575 - cx) * 0.6, y: 2130, h: 1500 * (1 + dr * 0.5), turn: a.turn * 0.45, breathe: a.breathe * 0.85,
+    ...a, x: 622 + (575 - cx) * 0.6, y: 2130, h: 1650 * (1 + dr * 0.45), turn: a.turn * 0.45, breathe: a.breathe * 0.85,
     head: a.head + 0.02 * Math.sin((t - t0) * 1.5), blink: blinks(t * 0.8, 3) || (t - VO.d1 > 1.62 && t - VO.d1 < 1.9),
     rim: [0.42, 0.66, 1, 0.55], rimDir: [1, -0.5], tint: [0.86, 0.88, 1.02],
   });
@@ -293,22 +303,21 @@ function galau(t) {
 }
 
 // ───────── 3 & 5 · extreme close-ups ─────────
-const EYES = { top: [0, 0.494], bottom: [0.506, 1], tear: [0.306, 0.618] };
+const EYES = { top: [0, 0.489], bottom: [0.497, 1], tear: [0.2, 0.5] };
 function eyeBand(half, zoom, fx = 0.5, fy = 0.5) {
-  const [a, b] = EYES[half], h = 960;
-  if (!I.eyes) { g.fillStyle = half === 'top' ? '#20305a' : '#7a4a20'; g.fillRect(0, 960 - h / 2, W, h); return h; }
+  const [a, b] = EYES[half];
   const sh = (b - a) * I.eyes.height, bh = (W * sh) / I.eyes.width, sw = I.eyes.width / zoom, shh = sh / zoom;
   g.drawImage(I.eyes, (I.eyes.width - sw) * fx, a * I.eyes.height + (sh - shh) * fy, sw, shh, 0, 960 - bh / 2, W, bh);
   return bh;
 }
 function eye(t) {
-  const t0 = SC.eye, p = prog(t, t0, SC.ad - t0), z = 1.03 + 0.14 * p;
+  const t0 = SC.eye, p = prog(t, t0, SC.ad - t0), z = 1.0 + 0.08 * p;
   g.fillStyle = '#030306'; g.fillRect(-80, -80, W + 160, H + 160);
-  const bh = eyeBand('top', z, 0.45, 0.5), top = 960 - bh / 2;
+  const bh = eyeBand('top', z, 0.5, 0.5), top = 960 - bh / 2;
   g.save(); g.beginPath(); g.rect(0, top, W, bh); g.clip();
   bokeh(t, 10, 0, W, top, top + bh, 70, 0.22);
   // the tear wells up, then runs
-  const sw = 1 / z, ox = (1 - sw) * 0.45, oy = (1 - sw) * 0.5, tx = ((EYES.tear[0] - ox) / sw) * W, ty = top + ((EYES.tear[1] - oy) / sw) * bh;
+  const sw = 1 / z, ox = (1 - sw) * 0.5, oy = (1 - sw) * 0.5, tx = ((EYES.tear[0] - ox) / sw) * W, ty = top + ((EYES.tear[1] - oy) / sw) * bh;
   const well = outCubic(prog(t, t0 + 0.15, 0.6)), fall = prog(t, t0 + 0.8, 0.65) ** 2, y = ty + fall * 330, r = 17 * well;
   if (fall > 0) { const l = g.createLinearGradient(0, ty, 0, y); l.addColorStop(0, 'rgba(210,235,255,0)'); l.addColorStop(1, 'rgba(210,235,255,.55)'); g.strokeStyle = l; g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.moveTo(tx, ty); g.quadraticCurveTo(tx - 14, (ty + y) / 2, tx - 6 * fall, y); g.stroke(); }
   if (r > 0) {
@@ -323,7 +332,7 @@ function shock(t) {
   const t0 = SC.shock;
   g.fillStyle = '#120405'; g.fillRect(-80, -80, W + 160, H + 160);
   g.save(); shake(t, 30 * decay(t, t0, 0.5) + 6);
-  const z = 1.02 + 0.3 * (1 - outCubic(prog(t, t0, 0.25))) + 0.04 * prog(t, t0, 0.8);
+  const z = 1.0 + 0.26 * (1 - outCubic(prog(t, t0, 0.22))) + 0.025 * prog(t, t0, 0.8);
   eyeBand('bottom', z, 0.5, 0.5);
   g.restore();
   speedLines(g, t, 540, 960, 'rgba(255,240,220,.55)', 70, 640, 0.8);
@@ -367,14 +376,14 @@ function dots(t) {
 function rage(t) {
   const t0 = SC.rage, shout = wordAt('d2', /woy/i, 0.65);
   g.save(); shake(t, 26 * decay(t, t0, 0.4) + 34 * decay(t, shout, 0.5));
-  const z = 1.03 + 0.07 * inOut(prog(t, t0, SC.phone - t0)) + 0.07 * spring(t, shout, 14, 8);
-  g.translate(540, 900); g.scale(z, z); g.translate(-540, -900);
-  if (t < VO.d2) { view(ROOM_DARK, 1.05); wash('#c2182b', 0.35, 'multiply'); speedLines(g, t, 540, 860, 'rgba(255,200,180,.3)', 60, 560, 1); } else rageBack(t);
-  rager(t, ['d2'], t0, { jab: 0.22 * kick(t, shout, 14, 6) + 0.1 * kick(t, VO.d2, 15, 6) });
+  const z = 1.04 + 0.06 * inOut(prog(t, t0, SC.phone - t0)) + 0.08 * spring(t, shout, 14, 8);
+  g.translate(540, 620); g.scale(z, z); g.translate(-540, -620);
+  // eyes squeezed shut for a beat, then the explosion
+  rager(t, ['d2'], t0, { blink: t < VO.d2 - 0.08, jab: 0.14 * kick(t, shout, 14, 6) + 0.07 * kick(t, VO.d2, 15, 6) });
   g.restore();
-  shade(1350, 0.55);
-  if (t >= VO.d2) title(t, VO.d2, 'LAGI REFF-NYA,', 1500, 150, '#fff', '#14060a', -0.04, { stroke2: '#14060a', sw2: 44 });
-  title(t, shout, 'WOY!! 😤', 1668, 205, '#ffe14d', '#8a0a1e', -0.04, { stroke2: '#fff', sw2: 56 });
+  shade(1350, 0.6);
+  if (t >= VO.d2) title(t, VO.d2, 'LAGI REFF-NYA,', 1545, 150, '#fff', '#14060a', -0.04, { stroke2: '#14060a', sw2: 44 });
+  title(t, shout, 'WOY!! 😤', 1712, 200, '#ffe14d', '#8a0a1e', -0.04, { stroke2: '#fff', sw2: 56 });
   flash(t, t0, 0.14);
 }
 
@@ -595,9 +604,9 @@ function skyWorld(t, sing) {
 function flyer(t, a, float, extra = {}) {
   const t0 = SC.sky, rise = spring(t, t0, 6, 4);
   put('fly', {
-    ...a, x: 540 + Math.sin((t - t0) * 1.2) * 34, y: 1930 + float * 30 + (1 - rise) * 700, h: 1420, rot: Math.sin((t - t0) * 1.2 + 0.8) * 0.035,
+    ...a, x: 540 + Math.sin((t - t0) * 1.2) * 34, y: 1790 + float * 30 + (1 - rise) * 700, h: 1400, rot: Math.sin((t - t0) * 1.2 + 0.8) * 0.035,
     breathe: a.breathe * 1.2, hairx: a.hairx + Math.sin(t * 7) * 3.5, hairy: a.hairy - 3 + Math.sin(t * 9) * 2.5,
-    blink: a.mouth < 0.16 && t > wordAt('d4', /iklan/i, 0.7) + 0.4, rim: [1, 0.82, 0.5, 0.65], rimDir: [-1, -0.7], tint: [1.05, 0.99, 0.95], ...extra,
+    blink: false, extra: t > wordAt('d4', /iklan/i, 0.7) + 0.42 ? 'open' : null, rim: [1, 0.82, 0.5, 0.65], rimDir: [-1, -0.7], tint: [1.05, 0.99, 0.95], ...extra,
   });
 }
 function sky(t) {
@@ -616,7 +625,7 @@ function call(t) {
   const { a, float } = skyWorld(SC.call - 0.001 + (t - t0) * 0.15, []);
   wash('#090a14', 0.62 * prog(t, t0, 0.25));
   const fall = prog(t, fallAt, 1.1) ** 2;
-  flyer(SC.call - 0.001, { ...a, mouth: 0, jaw: 0 }, float, { grey: prog(t, t0 + 0.2, 0.5), rot: fall * 0.9, y: 2130 + fall * 1300, h: 1150, blink: false });
+  flyer(SC.call - 0.001, { ...a, mouth: 0, jaw: 0 }, float, { grey: prog(t, t0 + 0.2, 0.5), rot: fall * 0.9, y: 2080 + fall * 1300, h: 1100, extra: 'open' });
   const s = spring(t, t0 + 0.02, 11, 7);
   g.save(); g.translate(540 + Math.sin(t * 60) * 6 * decay(t, t0, 0.55), 800 - (1 - s) * 1100);
   g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = 60; g.shadowOffsetY = 24; g.fillStyle = '#05060a'; rr(g, -440, -520, 880, 1040, 70); g.fill(); g.shadowColor = 'transparent';
@@ -625,8 +634,7 @@ function call(t) {
   g.drawImage(STUDY, 0, STUDY.height * 0.18, STUDY.width, STUDY.height * 0.66, -424, -504, 848, 1008);
   const b = act(t, ['camer'], 83, 0.5), m = g.getTransform();
   g.translate(0, 0); g.scale(1 + 0.16 * lean, 1 + 0.16 * lean);
-  if (P.bapak !== P.daffa_shy) put('bapak', { ...b, x: 0, y: 700, h: 1050, turn: b.turn * 0.3, jaw: b.mouth * 1.9, breathe: b.breathe * 0.6, rim: [1, 0.8, 0.5, 0.35] });
-  else { const k = 1150 / I.bapak_puzzled.height; g.drawImage(I.bapak_puzzled, (-I.bapak_puzzled.width * k) / 2, 640 - 1150, I.bapak_puzzled.width * k, 1150); }
+  put('bapak', { ...b, x: 0, y: 700, h: 1050, turn: b.turn * 0.3, jaw: b.mouth * 1.9, breathe: b.breathe * 0.6, rim: [1, 0.8, 0.5, 0.35] });
   g.setTransform(m);
   const bar = g.createLinearGradient(0, -504, 0, -300); bar.addColorStop(0, 'rgba(0,0,0,.75)'); bar.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = bar; g.fillRect(-424, -504, 848, 210);
   text(g, '📹 Calon Mertua ❤️', 0, -440, { size: 52 });
@@ -702,7 +710,7 @@ function cta(t) {
   const up = spring(t, A + 1.6, 10, 7);
   if (up) {
     const a = act(t, [], 53, 0.9);
-    put('fly', { ...a, x: 225, y: 2290 + (1 - up) * 700 + Math.sin(t * 2.4) * 10, h: 880, extra: 'happy', blink: false, rim: [0.8, 0.87, 1, 0.45] });
+    put('fly', { ...a, x: 225, y: 2345 + (1 - up) * 700 + Math.sin(t * 2.4) * 10, h: 890, extra: blinks(t, 9) ? null : 'open', blink: false, mouth: 0, rim: [0.8, 0.87, 1, 0.45] });
   }
   const bub = spring(t, A + 2.0, 13, 8);
   if (bub) {
