@@ -139,8 +139,12 @@ function note(x, y, s, rot, color, alpha = 1) {
 function notes(t, x, y, n, spread, rise, color = '#bfe4ff', alpha = 0.9) {
   for (let i = 0; i < n; i++) { const p = (t * 0.33 + i / n) % 1; note(x + Math.sin(p * 6 + i) * 46 + (rnd(i) - 0.5) * spread, y - p * rise, 0.7 + rnd(i + 2) * 0.6, Math.sin(p * 9 + i) * 0.3, color, Math.sin(p * Math.PI) * alpha); }
 }
-const title = (t, t0, str, y, size, fill, edge = '#14060a', rot = -0.035, extra = {}) =>
-  text(g, str, 540, y, { font: 'Bangers', weight: 400, size, fill, stroke: edge, sw: size * 0.19, scale: slam(t, t0, 2), rot, maxW: 990, ...extra });
+// titles punch in, but never start so big that the words leave the screen
+const title = (t, t0, str, y, size, fill, edge = '#14060a', rot = -0.035, extra = {}) => {
+  g.font = `400 ${size}px Bangers, "Noto Color Emoji"`;
+  const from = clamp(1040 / Math.min(990, g.measureText(str).width + size * 0.3), 1.12, 2);
+  text(g, str, 540, y, { font: 'Bangers', weight: 400, size, fill, stroke: edge, sw: size * 0.19, scale: slam(t, t0, from), rot, maxW: 990, ...extra });
+};
 function pill(x, y, label, o = {}) {
   const { size = 36, bg = 'rgba(10,12,18,.76)', fill = '#fff', s = 1 } = o;
   if (s <= 0) return;
