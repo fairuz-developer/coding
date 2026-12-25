@@ -361,13 +361,13 @@ function dust(t, t0, x, y, n = 9, spread = 220, size = 70) {
 
 // ───────── 1 · hook: ten minutes to the exam ─────────
 function hook(t) {
-  const p = prog(t, 0, SC.gate), z = lerp(1.04, 1.2, inOut(p)), cx = lerp(540, 525, p), cy = lerp(960, 880, p);
+  const p = prog(t, 0, SC.gate), z = lerp(1.04, 1.2, inOut(p)), cx = lerp(540, 560, p), cy = lerp(960, 880, p);
   g.save(); shake(t, 7 * (Math.floor(t * 5) % 2) * (1 - prog(t, 1.5, 0.6)) + 16 * decay(t, 0, 0.3));
   g.save(); cam(z, cx, cy);
   bedPainting(t);
   const [kx, ky] = BED.clock, buzz = Math.sin(t * 70) * 5;
   ringing(t, kx + buzz, ky - 20, 62, '#fff2a8', 1);
-  text(g, 'KRING!', kx - 30 + buzz, ky - 150, { font: 'Bangers', weight: 400, size: 66, fill: '#ffe14d', stroke: '#14060a', sw: 13, rot: 0.14 });
+  text(g, 'KRING!', kx - 92 + buzz, ky - 150, { font: 'Bangers', weight: 400, size: 66, fill: '#ffe14d', stroke: '#14060a', sw: 13, rot: 0.14 });
   const br = 0.5 + 0.5 * Math.sin(t * 2.4);
   snot(BED.nose[0] - 6, BED.nose[1] - 4, 15 + 26 * br);
   zzz(t, 615, 760, 3);
@@ -402,7 +402,7 @@ function gate(t) {
   vignette(0.4); shade(1430, 0.65);
   pill(540, 330, '📍 Depan kampus', { size: 46, s: pop(t, t0 + 0.05) });
   countdown(t, 540, 450, pop(t, t0 + 0.1), 540 - (t - t0) * 2);
-  cap(t, t < z1 - 0.1 ? 'd1' : 'z1', 1640);
+  cap(t, t < z1 - 0.1 ? 'd1' : 'z1', 1745);
   flash(t, t0, 0.14);
 }
 
@@ -709,9 +709,9 @@ function arrive(t) {
     for (let i = 0; i < 3; i++) { g.fillStyle = 'rgba(240,224,190,.6)'; g.beginPath(); g.arc(lerp(-620, 250, s) - i * 130, 1720 - i * 20, 60 + i * 24, 0, 7); g.fill(); }
   } else {
     const a = act(t, [], 23, 0.7), pant = Math.sin((t - stop) * 13), tired = 1 - prog(t, punch, 0.2);
+    dust(t, stop, 350, 1720, 11, 520, 95); // behind him
     put('maulana', { ...a, x: 365, y: 2170 + Math.abs(pant) * 16 * tired, h: 1230, mouth: t < punch ? 0.45 + 0.4 * Math.max(0, pant) : 0, jaw: t < punch ? 0.4 * Math.max(0, pant) : 0, blink: false, extra: t >= punch ? 'wide' : null, breathe: 0.8 + pant * tired, turn: 0.35, head: 0.04 * tired, rim: [1, 0.9, 0.62, 0.5] });
     for (let i = 0; i < 4; i++) { const q = (t * 1.6 + i / 4) % 1; tear(120 + i * 140 - q * 50, 920 + (i % 2) * 90 + q * q * 160, 13, (1 - q) * tired); }
-    dust(t, stop, 350, 1700, 11, 420, 95);
   }
   g.restore();
   g.restore();
