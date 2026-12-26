@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4U Group: Pesan yang Nggak Terkirim</title>
+<style>
+  html,body{margin:0;background:#000;height:100%;display:grid;place-items:center}
+  canvas{max-width:100vw;max-height:100vh;aspect-ratio:9/16;height:100vh}
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="scenes.js"></script>
+<script>
+  // Pratinjau di peramban: ketuk untuk memutar ulang dengan suara. Saat merender (?render) dilewati.
+  if (!location.search.includes('render')) {
+    const audio = new Audio('out/audio.wav');
+    let t0 = performance.now();
+    addEventListener('click', () => { t0 = performance.now(); audio.currentTime = 0; audio.play().catch(() => {}); });
+    window.ready.then(() => {
+      t0 = performance.now();
+      (function loop() {
+        const t = audio.paused ? ((performance.now() - t0) / 1000) % DUR : audio.currentTime;
+        renderFrame(t);
+        requestAnimationFrame(loop);
+      })();
+    });
+  }
+</script>
+</body>
+</html>
