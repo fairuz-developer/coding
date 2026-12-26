@@ -64,11 +64,42 @@ uniform vec3 uTint, uRim, uFill;
 uniform float uFillAmt;
 uniform vec2 uRimDir;
 uniform vec4 uReveal;
+uniform vec4 uMouth;   // pusat (uv), setengah lebar (uv x), bukaan 0..1
+uniform vec4 uMouthB;  // kemiringan, kedalaman / setengah lebar, mode, rasio tinggi/lebar gambar
 out vec4 o;
 void main(){
-  vec4 c = texture(uTex, vUv);
+  // Gerak bibir. Mode 1: mulut gambar tertutup, rongga mulut digambar.
+  // Mode 2: mulut gambar terbuka, dipipihkan supaya bisa mengatup.
+  vec2 uv = vUv, m = vec2(0.0);
+  float mode = uMouthB.z, open = uMouth.w;
+  if (mode > 0.5) {
+    float ca = cos(uMouthB.x), sa = sin(uMouthB.x);
+    vec2 l = (vUv - uMouth.xy) * vec2(1.0, uMouthB.w);
+    m = vec2(l.x * ca + l.y * sa, -l.x * sa + l.y * ca) / uMouth.z;
+    if (mode > 1.5) {
+      float D = uMouthB.y, E = D * 1.9, d = D * mix(0.14, 1.0, open);
+      if (m.y > 0.0 && m.y < E && abs(m.x) < 1.45) {
+        float ny = m.y < d ? m.y * D / d : D + (m.y - d) * (E - D) / (E - d);
+        ny = mix(ny, m.y, smoothstep(1.02, 1.45, abs(m.x)));
+        vec2 q = vec2(m.x, ny) * uMouth.z;
+        uv = uMouth.xy + vec2(q.x * ca - q.y * sa, q.x * sa + q.y * ca) / vec2(1.0, uMouthB.w);
+      }
+    }
+  }
+  vec4 c = textureGrad(uTex, uv, dFdx(vUv), dFdy(vUv));
   if (c.a < 0.004) discard;
   vec3 rgb = c.rgb / c.a;
+  if (mode > 0.5 && mode < 1.5 && open > 0.06) {
+    float wx = 0.80, x = m.x / wx;
+    float bottom = uMouthB.y * open * sqrt(max(0.0, 1.0 - x * x));
+    float top = -0.05 - 0.05 * open * (1.0 - x * x);
+    float aa = max(fwidth(m.y), 0.02);
+    float inside = smoothstep(top - aa, top + aa, m.y) * (1.0 - smoothstep(bottom - aa, bottom + aa, m.y)) * step(abs(x), 1.0);
+    float edge = min(m.y - top, bottom - m.y);
+    vec3 cav = mix(vec3(0.40, 0.11, 0.12), vec3(0.80, 0.40, 0.39), smoothstep(0.52, 0.66, (m.y - top) / max(bottom - top, 0.001)));
+    cav = mix(vec3(0.42, 0.16, 0.14), cav, smoothstep(0.02, 0.11, edge));
+    rgb = mix(rgb, cav, inside * smoothstep(0.06, 0.2, open));
+  }
   float sat = uSat, br = uBright, tintAmt = uTintAmt, ring = 0.0;
   if (uReveal.w > 0.5) {
     vec2 sp = vec2(gl_FragCoord.x, 1920.0 - gl_FragCoord.y);
@@ -82,7 +113,7 @@ void main(){
   rgb = mix(vec3(l), rgb, sat) * br;
   rgb = mix(rgb, rgb * uTint, tintAmt);
   if (dot(uRim, uRim) > 0.0) {
-    float e = c.a - texture(uTex, vUv + uRimDir).a;
+    float e = c.a - texture(uTex, uv + uRimDir).a;
     rgb += uRim * clamp(e, 0.0, 1.0);
   }
   rgb = mix(rgb, uFill, uFillAmt);
@@ -102,7 +133,7 @@ if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgram
 gl.useProgram(prog);
 const U = {};
 for (const n of ['uPos', 'uSize', 'uAnchor', 'uFlip', 'uRot', 'uT', 'uBreath', 'uAspect', 'uW', 'uWp', 'uB', 'uBr',
-  'uTex', 'uAlpha', 'uSat', 'uBright', 'uTintAmt', 'uTint', 'uRim', 'uRimDir', 'uReveal', 'uFill', 'uFillAmt']) U[n] = gl.getUniformLocation(prog, n);
+  'uTex', 'uAlpha', 'uSat', 'uBright', 'uTintAmt', 'uTint', 'uRim', 'uRimDir', 'uReveal', 'uFill', 'uFillAmt', 'uMouth', 'uMouthB']) U[n] = gl.getUniformLocation(prog, n);
 
 const COLS = 44, ROWS = 72;
 {
@@ -177,6 +208,9 @@ function sprite(name, o) {
   gl.uniform3fv(U.uFill, o.fill || [0, 0, 0]);
   gl.uniform1f(U.uFillAmt, o.fillAmt || 0);
   gl.uniform4fv(U.uReveal, o.reveal || [0, 0, 0, 0]);
+  const mo = o.mouth; // { x, y, w, a, d, mode, open }
+  gl.uniform4fv(U.uMouth, mo ? [mo.x, mo.y, mo.w, mo.open] : [0, 0, 1, 0]);
+  gl.uniform4fv(U.uMouthB, mo ? [mo.a, mo.d, mo.mode, tx.h / tx.w] : [0, 0, 0, 1]);
   gl.drawElements(gl.TRIANGLES, COLS * ROWS * 6, gl.UNSIGNED_SHORT, 0);
 }
 

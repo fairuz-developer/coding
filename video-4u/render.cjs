@@ -34,6 +34,7 @@ const grab = async (page, t) => {
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
+  execFileSync('python3', [path.join(ROOT, 'dialog.py')], { stdio: 'inherit' }); // voice.js
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const port = server.address().port;
   const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
