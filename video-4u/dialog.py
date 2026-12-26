@@ -34,7 +34,7 @@ LINES = [
         ('Jaga', 2.22, 2.40), ('kesehatan,', 2.48, 3.16), ('ya.', 3.20, 3.55)]),
     dict(id='n5', who='nara', t=17.75, tempo=1.10, sub=1640, words=[
         ('Iya,', 0.16, 0.44), ('Bu.', 0.48, 1.04), ('Aku', 1.28, 1.52), ('sayang', 1.60, 2.00), ('Ibu.', 2.08, 2.66)]),
-    dict(id='k2', who='kurir', t=20.15, tempo=1.24, sub=1790, words=[
+    dict(id='k2', who='kurir', t=20.15, tempo=1.24, sub=1815, words=[
         ('Pulsa', 0.07, 0.40), ('semua', 0.48, 0.64), ('operator,', 0.72, 1.48), ('Wi-Fi,', 1.60, 2.24),
         ('listrik,', 2.32, 3.00), ('air,', 3.12, 3.52), ('gas,', 3.60, 3.96), ('semua', 4.08, 4.40), ('bisa!', 4.48, 5.14)]),
     dict(id='k3', who='kurir', t=26.65, tempo=1.00, sub=None, words=[
