@@ -547,7 +547,9 @@ function quadrant(t, o, x, y, w, h) {
     const bh = (8 + 68 * e * (0.35 + 0.65 * Math.abs(Math.sin(t * 9 + i * 1.7 + o.seed))) * (1 - Math.abs(i - 8) / 11)) * k;
     g.fillStyle = sad ? '#ff5b6a' : '#8fd0ff'; rr(g, cx - 186 * k + i * 22.4 * k, cy + 112 * k - bh / 2, 13 * k, bh, 6 * k); g.fill();
   }
-  if (sad) badge(t, 'PULSA: 0', cx, y + h * 0.66, zero, -0.07, 360 * k, 74 * k);
+  // full screen the stamp covers the flat bars; it lifts off while the panel shrinks and lands again in the corner
+  const full = h > 1900, settled = h < 791;
+  if (sad && (full || settled)) badge(t, 'PULSA: 0', cx, full ? cy + 112 * k : y + h * 0.66, settled && o === OPS[0] ? Math.max(zero, VO.op2 - 0.08) : zero, -0.07, 360 * k, 74 * k);
   g.restore();
   flash(t, zero, 0.12, '255,60,70', 0.35);
 }
